@@ -22,6 +22,14 @@ const GlobalStyle = createGlobalStyle`
     font-display: swap;
   }
 
+  html {
+    font-size: 10px;
+  }
+
+  body {
+    font-family: 'GMarket Sans';
+  }
+
   * {
     box-sizing: border-box;
   }
