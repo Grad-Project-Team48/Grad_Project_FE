@@ -1,0 +1,276 @@
+import React, { useState } from 'react';
+import styled from 'styled-components';
+import LogoImg from '../../assets/Logo_plain_1.svg';
+import UserIcon from '../../assets/icon_user.svg';
+import LockIcon from '../../assets/icon_lock.svg';
+import EyesOpen from '../../assets/icon_eyes_open.svg';
+import EyesShut from '../../assets/icon_eyes_shut.svg';
+import Button from '../../components/Button';
+import { Link, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+
+function Login() {
+  const [idValue, setIdValue] = useState('');
+  const [pwValue, setPwValue] = useState('');
+  const [idError, setIdError] = useState('');
+  const [pwError, setPwError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+  const loginValidation = () => {
+    let valid = true;
+
+    if (idValue === '') {
+      setIdError('이메일 주소를 입력해 주세요.');
+      valid = false;
+    } else if (!emailRegex.test(idValue)) {
+      setIdError('이메일 형식이 올바르지 않습니다.');
+      valid = false;
+    } else {
+      setIdError('');
+    }
+
+    if (pwValue === '') {
+      setPwError('비밀번호를 입력해 주세요');
+      valid = false;
+    } else {
+      setPwError('');
+    }
+
+    return valid;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (loginValidation()) {
+      console.log('로그인 시도:', idValue);
+    }
+  };
+
+  const handleIdChange = (e) => {
+    setIdValue(e.target.value);
+    setIdError('');
+  };
+
+  const handlePwChange = (e) => {
+    setPwValue(e.target.value);
+    setPwError('');
+  };
+
+  // 비밀번호 보이기/숨기기 토글 함수
+  const togglePassword = () => {
+    setShowPassword(!showPassword);
+  };
+
+  return (
+    <Container>
+      <LoginBox>
+        <Title>로그인</Title>
+
+        <Form
+          action="submit"
+          onSubmit={handleSubmit}
+          noValidate
+          autoComplete="on"
+        >
+          {/* 이메일 입력창 */}
+          <InputWrapper $isError={!!idError}>
+            <InputIcon src={UserIcon} alt="이메일" />
+            <Input
+              type="email"
+              value={idValue}
+              onChange={handleIdChange}
+              required
+              placeholder="이메일"
+            />
+          </InputWrapper>
+          {idError && <ErrorMsg>{idError}</ErrorMsg>}
+
+          {/* 비밀번호 입력창 */}
+          <InputWrapper $isError={!!pwError}>
+            <InputIcon src={LockIcon} alt="비밀번호" />
+            <Input
+              type={showPassword ? 'text' : 'password'}
+              value={pwValue}
+              onChange={handlePwChange}
+              required
+              // autoComplete=''
+              placeholder="비밀번호"
+            />
+            <ViewIcon onClick={togglePassword}>
+              <img
+                src={showPassword ? EyesOpen : EyesShut}
+                alt="비밀번호 토글"
+              />
+            </ViewIcon>
+          </InputWrapper>
+          {pwError && <ErrorMsg>{pwError}</ErrorMsg>}
+
+          {/* 로그인 버튼 */}
+          <Button
+            backgroundColor="main"
+            width="100%"
+            height="4.5rem"
+            borderRadius="0.5rem"
+            fontSize="2.5rem"
+            color='white'
+            marginTop = "1.1rem"
+          >
+            로그인
+          </Button>
+        </Form>
+
+        {/* 하단 메뉴 */}
+        <SignupContents>
+          <SignupText>계정이 없으신가요?</SignupText>
+          <SignupLink>회원가입</SignupLink>
+        </SignupContents>
+
+        {/* 하단 로고 */}
+        <LogoLink>
+          <img src={LogoImg} alt="Bleyend Logo" />
+        </LogoLink>
+      </LoginBox>
+    </Container>
+  );
+}
+
+// --- 스타일 정의 ---
+
+const Container = styled.div`
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background-color: #ffffff;
+`;
+
+const LoginBox = styled.div`
+  width: 100%;
+  max-width: 450px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 20px;
+`;
+
+const Title = styled.h1`
+  color: #0f172a;
+  text-align: center;
+  margin-top: 10rem;
+  margin-bottom: 6rem;
+  font-size: 6rem;
+  font-weight: 300;
+  line-height: normal;
+  letter-spacing: 3px;
+`;
+
+const Form = styled.form`
+  width: 100%;
+  max-width: 42.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+`;
+
+const InputWrapper = styled.div`
+  display: flex;
+  align-items: center;
+  height: 4.5rem;
+  border: 1px solid ${(props) => (props.$isError ? '#ff0000' : '#2f3d55')};
+  border-radius: 0.5rem;
+  padding: 0 1.5rem;
+  box-sizing: border-box;
+  background-color: white;
+  box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.1);
+`;
+const InputIcon = styled.img`
+  width: 1.9rem;
+  margin-right: 1rem;
+  object-fit: contain;
+`;
+
+const ErrorMsg = styled.span`
+  color: #ff0000;
+  font-size: 1.3rem;
+  margin-left: 0.5rem;
+  font-weight: 300;
+`;
+
+const Input = styled.input`
+  border: none;
+  outline: none;
+  width: 100%;
+  height: 100%;
+  font-family: 'GMarket Sans';
+  font-size: 1.5rem;
+  color: #0f172a;
+  font-weight: 300;
+
+  display: flex;
+  line-height: normal;
+  align-items: center;
+
+  &::placeholder {
+    color: #94a3b8;
+    line-height: center;
+  }
+`;
+
+const ViewIcon = styled.span`
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  margin-left: 1rem;
+
+  img {
+    width: 1.7rem;
+    height: 1.7rem;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+  }
+`;
+
+const SignupContents = styled.div`
+  margin-top: 6rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-weight: 300;
+`;
+
+const SignupText = styled.p`
+  font-size: 1.5rem;
+  color: #94a3b8;
+  margin: 0;
+`;
+
+const SignupLink = styled.span`
+  font-size: 1.3rem;
+  color: #94a3b8;
+  text-decoration: underline;
+  cursor: pointer;
+`;
+
+const LogoLink = styled(Link)`
+  margin-top: 100px;
+  display: block;
+  padding: 15px 30px;
+  transition: transform 0.2s;
+
+  img {
+    width: 17rem;
+    display: block;
+    box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.25);
+  }
+
+  &:hover {
+    transform: scale(1.02);
+  }
+`;
+
+export default Login;
