@@ -7,10 +7,11 @@ export default function Button({
   padding = '1rem 2rem',
   color = 'white',
   backgroundColor = 'main',
-  borderRadius = '5rem',
+  borderRadius = '8rem',
   type = 'button',
   border = 'none',
   fontFamily = 'Gmarket Sans',
+  marginTop,
   onClick,
   children,
   width,
@@ -29,6 +30,7 @@ export default function Button({
       onClick={onClick}
       $width={width}
       $fontFamily={fontFamily}
+      $marginTop={marginTop}
 
       // 반응형 추후 추가
     >
@@ -41,6 +43,13 @@ const StyledButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+
+  font-weight: 300;
+  box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.1);
+  padding: 0 20px;
+  line-height: 1;
+  overflow: hidden;
 
   // 버튼 배경색
   background-color: ${(props) => {
@@ -98,6 +107,7 @@ const StyledButton = styled.button`
   border: ${(props) => props.$border};
   border-radius: ${(props) => props.$borderRadius};
   font-family: ${(props) => props.$fontFamily};
+  margin-top: ${(props) => props.$marginTop};
   cursor: pointer;
 `;
 
