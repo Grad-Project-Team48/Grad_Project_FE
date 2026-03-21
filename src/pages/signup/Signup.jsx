@@ -1,0 +1,588 @@
+import React, { useEffect, useState } from 'react';
+import styled from 'styled-components';
+import LogoImg from '../../assets/Logo_plain_1.svg';
+import ToggleBtn from '../../assets/btn_toggle.svg';
+import Button from '../../components/Button';
+import { Link, useNavigate } from 'react-router-dom';
+
+function SignUp() {
+  // 상태 관리
+  const [idValue, setIdValue] = useState('');
+  const [domain, setDomain] = useState('');
+  const [isCustom, setIsCustom] = useState('');
+  const [nameValue, setNameValue] = useState('');
+  const [pwValue, setPwValue] = useState('');
+  const [pwConfirmValue, setPwConfirmValue] = useState('');
+  const [authCode, setAuthCode] = useState('');
+  const [timeLeft, setTimeLeft] = useState(0); // 타이머 남은 시간
+  const [isTimerActive, setIsTimerActive] = useState(false);
+  const [isSent, setIsSent] = useState(false);
+  const [startTime, setStartTime] = useState(null); // 시작 시간 기록용
+
+  // 에러/성공 메세지
+  const [idError, setIdError] = useState('');
+  const [isEmailAvailable, setIsEmailAvailable] = useState(false);
+  const [nameError, setNameError] = useState('');
+  const [pwError, setPwError] = useState('');
+  const [pwConfirmError, setPwConfirmError] = useState('');
+  const [authError, setAuthError] = useState('');
+
+  // 정규표현식
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const passwordRegex =
+    /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+={}\]:;"'<>,.?/\\|`~]).{8,16}$/;
+  const nameRegex = /^[가-힣a-zA-Z0-9]{2,10}$/;
+
+  // 인증코드 타이머 로직
+  useEffect(() => {
+    let timer;
+    if (isTimerActive && timeLeft > 0) {
+      timer = setInterval(() => {
+        const now = Date.now();
+        const diff = Math.max(0, Math.floor((startTime + 180000 - now) / 1000));
+
+        setTimeLeft(diff);
+
+        if (diff <= 0) {
+          setIsTimerActive(false);
+          setAuthError('인증 시간이 만료되었습니다. 다시 시도해주세요.');
+          clearInterval(timer);
+        }
+      }, 1000);
+    }
+    return () => clearInterval(timer); // 컴포넌트 언마운트 시 정리
+  }, [isTimerActive, startTime]);
+
+  // 타이머 포맷 변환 함수 (00:00 형태로 만들기)
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  // handler 함수
+  const handleIdChange = (e) => {
+    setIdValue(e.target.value);
+    setIdError('');
+    setIsEmailAvailable(false);
+
+    if (idError) setIdError(''); // 에러 뜬 상태에서 재입력하면 에러 지워주기!
+  };
+
+  const handleDomainChange = (e) => {
+    const value = e.target.value;
+    if (value === 'custom') {
+      setIsCustom(true);
+      setDomain('');
+    } else {
+      setIsCustom(false);
+      setDomain(value);
+    }
+    setIdError('');
+  };
+
+  const handleNameChange = (e) => {
+    setNameValue(e.target.value);
+    setNameError('');
+
+    if (nameError) setNameError('');
+  };
+
+  const handlePwChange = (e) => {
+    setPwValue(e.target.value);
+    setPwError('');
+
+    if (pwError) setPwError(''); // 에러 뜬 상태에서 재입력하면 에러 지워주기!
+  };
+
+  const handlePwConfirmChange = (e) => {
+    setPwConfirmValue(e.target.value);
+    setPwConfirmError('');
+
+    if (pwConfirmError) setPwConfirmError(''); // 에러 뜬 상태에서 재입력하면 에러 지워주가
+  };
+
+  // (타이머) 인증 버튼 클릭 핸들러
+  const handleSendAuthCode = () => {
+    // api 호출 ...
+
+    setIsSent(true);
+    setIsTimerActive(true);
+    setStartTime(Date.now()); // 클릭한 정밀 시각을 저장
+    setTimeLeft(180);
+    setAuthError('');
+    console.log('인증코드 전송됨');
+  };
+  // 인증코드 확인
+  const handleConfirmAuthCode = () => {
+    // 입력창 비어 있을 때
+    if (!authCode.trim()) {
+      setAuthError('인증코드를 입력해 주세요.');
+      return;
+    }
+
+    // 모든 조건 통과 시 확인용
+    console.log('인증 시도:', authCode);
+    // 여기에 서버 통신 후 성공/실패 처리 추가
+    // 예: if(authCode === '1234') { setAuthError(''); alert('인증 성공!'); }
+  };
+
+  // 유효성 검사
+  const validationSignup = () => {
+    let valid = true;
+
+    // 이메일 검사
+    const fullEmail = `${idValue}@${domain}`;
+    if (idValue === '') {
+      setIdError('필수 입력 정보입니다.');
+      valid = false;
+    } else if (!emailRegex.test(fullEmail)) {
+      setIdError('올바르지 않은 형식의 이메일 입니다.');
+      valid = false;
+    }
+
+    // 닉네임 검사
+    if (!nameValue) {
+      setNameError('닉네임을 입력해주세요.');
+      valid = false;
+    } else if (!nameRegex.test(nameValue)) {
+      setNameError('이름은 2글자 이상이어야 합니다.');
+      valid = false;
+    }
+
+    // 비밀번호 검사
+    if (pwValue === '') {
+      setPwError('필수 입력 정보입니다.');
+      valid = false;
+    } else if (!passwordRegex.test(pwValue)) {
+      setPwError('대문자, 숫자, 특수문자를 포함한 8~16자로 입력해주세요.');
+      valid = false;
+    }
+
+    // 비밀번호 재확인 검사
+    if (pwConfirmValue !== pwValue) {
+      setPwConfirmError('비밀번호가 일치하지 않습니다.');
+      valid = false;
+    }
+
+    return valid;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (validationSignup()) {
+      console.log('회원가입 데이터:', {
+        email: `${idValue}@${domain}`,
+        nickname: nameValue,
+        password: pwValue,
+      });
+
+      //api 호출 로직...
+    }
+  };
+  return (
+    <Container>
+      <SignUpBox>
+        <Title>회원가입</Title>
+
+        <Form action="submit" onSubmit={handleSubmit} noValidate>
+          <InputGroup>
+            {/* 이메일 입력 섹션 */}
+            <Section>
+              <Row gap="0.7rem">
+                <InputWrapper style={{ flex: 1 }} $isError={!!idError}>
+                  <Input
+                    placeholder="이메일"
+                    required
+                    value={idValue}
+                    onChange={handleIdChange}
+                  />
+                </InputWrapper>
+                <AtSymbol>@</AtSymbol>
+                {isCustom ? (
+                  <DomainInputWrapper style={{ flex: 1 }}>
+                    <Input
+                      placeholder="직접 입력"
+                      value={domain}
+                      onChange={(e) => setDomain(e.target.value)}
+                      required
+                      autoFocus
+                    />
+                  </DomainInputWrapper>
+                ) : (
+                  <SelectWrapper>
+                    {/* 이메일 도메인 선택하기 */}
+                    <select onChange={handleDomainChange}>
+                      <option value="">선택</option>
+                      <option value="gmail.com">gmail.com</option>
+                      <option value="naver.com">naver.com</option>
+                      <option value="daum.net">daum.net</option>
+                      <option value="outlook.net">outlook.net</option>
+                      <option value="hotmail.com">hotmail.com</option>
+                      <option value="custom">직접 입력</option>
+                    </select>
+                  </SelectWrapper>
+                )}
+                <Button
+                  type="button"
+                  width="10rem"
+                  backgroundColor="main"
+                  padding="1.4rem 0 1.4rem"
+                  borderRadius="0.5rem"
+                  fontSize="1.5rem"
+                  color="white"
+                  height="100%"
+                  onClick={() => idValue && setIsEmailAvailable(true)} // 테스트용
+                >
+                  중복 확인
+                </Button>
+              </Row>
+
+              {/* 이메일 사용불가 */}
+              {idError && <ErrorMsg>{idError}</ErrorMsg>}
+              {/* 이메일 사용가능 */}
+              {isEmailAvailable && (
+                <SuccessMsg>사용 가능한 이메일입니다.</SuccessMsg>
+              )}
+            </Section>
+
+            {/* 인증코드 섹션 */}
+            <Section>
+              <Row gap="0.7rem">
+                <Button
+                  type="button"
+                  width="13.9rem"
+                  height="4.5rem"
+                  backgroundColor={isTimerActive ? 'sub' : 'main'}
+                  padding="1.4rem 0 1.4rem"
+                  borderRadius="0.5rem"
+                  fontSize="1.5rem"
+                  color="white"
+                  onClick={handleSendAuthCode}
+                  disabled={isTimerActive}
+                >
+                  {isSent ? '재전송하기' : '인증코드 전송'}
+                </Button>
+                <InputWrapper style={{ flex: 1, paddingRight: '1rem' }}>
+                  <Input
+                    placeholder={
+                      isTimerActive ? formatTime(timeLeft) : '인증코드 입력'
+                    }
+                    value={authCode}
+                    onChange={(e) => {
+                      setAuthCode(e.target.value);
+                      if (authError) setAuthError('');
+                    }}
+                    required
+                  />
+                  <ConfirmBtn
+                    type="button"
+                    width="7.6rem"
+                    borderRadius="0.5rem"
+                    backgroundColor="main"
+                    fontSize="1.3rem"
+                    color="white"
+                    onClick={handleConfirmAuthCode}
+                  >
+                    확인
+                  </ConfirmBtn>
+                </InputWrapper>
+              </Row>
+
+              {authError && <ErrorMsg align="right">{authError}</ErrorMsg>}
+            </Section>
+
+            {/* 닉네임 입력 */}
+            <Section>
+              <InputWrapper $isError={!!nameError}>
+                <Input
+                  placeholder="닉네임"
+                  value={nameValue}
+                  onChange={handleNameChange}
+                />
+              </InputWrapper>
+              {nameError && <ErrorMsg>{nameError}</ErrorMsg>}
+            </Section>
+
+            {/* 비밀번호 입력 */}
+            <Section>
+              <InputWrapper $isError={!!pwError}>
+                <Input
+                  placeholder="비밀번호 (대문자, 특수문자 포함 8~16자)"
+                  type="password"
+                  value={pwValue}
+                  onChange={handlePwChange}
+                  required
+                />
+              </InputWrapper>
+
+              {pwError && <ErrorMsg>{pwError}</ErrorMsg>}
+            </Section>
+
+            {/* 비밀번호 확인 */}
+            <Section>
+              <InputWrapper $isError={!!pwConfirmError}>
+                <Input
+                  placeholder="비밀번호 확인"
+                  type="password"
+                  value={pwConfirmValue}
+                  onChange={handlePwConfirmChange}
+                  required
+                />
+              </InputWrapper>
+
+              {pwConfirmError && <ErrorMsg>{pwConfirmError}</ErrorMsg>}
+            </Section>
+          </InputGroup>
+
+          {/* 2. 하단 회원가입 버튼 (InputGroup과 간격 27px) */}
+          <Button
+            type="submit"
+            backgroundColor="main"
+            width="100%"
+            height="4.5rem"
+            borderRadius="0.5rem"
+            fontSize="2.5rem"
+            fontWeight="light"
+          >
+            회원가입
+          </Button>
+        </Form>
+
+
+        <LoginContents>
+          <LoginText> 이미 계정이 있으신가요?</LoginText>
+          <LoginLink to="/login">로그인</LoginLink>
+        </LoginContents>
+
+        <LogoLink to="/">
+          <img src={LogoImg} alt="Bleyend Logo" />
+        </LogoLink>
+      </SignUpBox>
+    </Container>
+  );
+}
+
+export default SignUp;
+
+// --- 스타일 정의 ---
+
+const Container = styled.div`
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background-color: #ffffff;
+`;
+
+const SignUpBox = styled.div`
+  width: 100%;
+  max-width: 45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+`;
+
+const Title = styled.h1`
+  color: #0f172a;
+  text-align: center;
+  margin-top: 3rem;
+  margin-bottom: 6rem;
+  font-size: 6rem;
+  font-weight: 300;
+  line-height: normal;
+  letter-spacing: 3px;
+`;
+
+const Form = styled.form`
+  width: 100%;
+  max-width: 42.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.7rem;
+`;
+
+const InputGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem; /* 인풋들 사이의 간격 */
+`;
+
+const Section = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+`;
+
+const Row = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${(props) => props.gap || '0'};
+`;
+
+const InputWrapper = styled.div`
+  display: flex;
+  align-items: center;
+  height: 4.5rem;
+  min-width: 14.6rem;
+  border: 1px solid ${(props) => (props.$isError ? '#ff0000' : '#2f3d55')};
+  border-radius: 0.5rem;
+  padding: 0 15px;
+  background-color: white;
+  box-sizing: border-box;
+  box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.1);
+  position: relative;
+`;
+
+const DomainInputWrapper = styled.div`
+  width: 120px;
+  height: 4.5rem;
+  border: 1px solid #2f3d55;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  font-size: 1.5rem;
+  font-weight: 300;
+`;
+
+const Input = styled.input`
+  border: none;
+  outline: none;
+  width: 100%;
+  height: 100%;
+  font-family: 'GMarket Sans';
+  font-size: 1.5rem;
+  font-weight: 300;
+  padding-top: 2px; /* 베이스라인 교정 */
+  &::placeholder {
+    color: #94a3b8;
+  }
+`;
+
+const AtSymbol = styled.span`
+  font-size: 1.5rem;
+  font-weight: 300;
+  color: #94a3b8;
+`;
+
+const SelectWrapper = styled.div`
+  width: 120px;
+  height: 45px;
+  border: 1px solid #2f3d55;
+  border-radius: 0.5rem;
+  background-color: white;
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 1.2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1rem;
+    background-image: url(${ToggleBtn});
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    pointer-events: none;
+  }
+
+  select {
+    width: 14.6rem;
+    height: 100%;
+    border: none;
+    outline: none;
+    padding: 0 10px;
+    font-family: 'GMarket Sans';
+    font-size: 1.5rem;
+    color: #94a3b8;
+    font-weight: 300;
+    background: transparent;
+
+    //브라우저 기본 화살표 삭제
+    -webkit-appearance: none; /* 크롬, 사파리 */
+    -moz-appearance: none; /* 파이어폭스 */
+    appearance: none; /* 표준 */
+  }
+`;
+
+const ConfirmBtn = styled(Button)`
+  height: 3rem !important; /* !important로 공통 컴포넌트의 기본 높이를 덮어씌움 */
+  min-height: 3rem;
+  padding: 0; /* 내부 패딩 초기화 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0; /* 버튼 크기 고정 */
+
+  /* GMarket Sans 중앙 보정 */
+  padding-top: 1px;
+  font-weight: 300;
+`;
+
+const ErrorMsg = styled.span`
+  color: #ff0000;
+  font-size: 1.2rem;
+  font-weight: 300;
+  text-align: ${(props) => props.align || 'left'};
+  animation: slideDown 0.2s ease-out;
+
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+`;
+
+const SuccessMsg = styled(ErrorMsg)`
+  color: #22c55e;
+`;
+
+const LoginContents = styled.div`
+  margin-top: 6rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-weight: 300;
+`;
+
+const LoginText = styled.p`
+  font-size: 1.5rem;
+  color: #94a3b8;
+  margin: 0;
+`;
+
+const LoginLink = styled(Link)`
+  font-size: 1.3rem;
+  color: #94a3b8;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(1.02);
+  }
+`;
+
+const LogoLink = styled(Link)`
+  margin-top: 5rem;
+  display: block;
+  padding: 15px 30px;
+  transition: transform 0.2s;
+
+  img {
+    width: 17rem;
+    display: block;
+    box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.25);
+  }
+
+  &:hover {
+    transform: scale(1.02);
+  }
+`;
