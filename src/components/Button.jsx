@@ -27,7 +27,7 @@ export default function Button({
       $fontColor={color}
       $borderRadius={borderRadius}
       $border={border}
-      type={type}
+      type={type || 'button'}
       onClick={onClick}
       $width={width}
       $fontFamily={fontFamily}
@@ -84,8 +84,8 @@ const StyledButton = styled.button`
         return '300';
       case 'medium':
         return '500';
-      case "bold":
-        return "700";
+      case 'bold':
+        return '700';
       default:
         return props.$fontWeight;
     }
@@ -113,6 +113,9 @@ const StyledButton = styled.button`
       background-color: rgba(47, 61, 85, 0.3);  
       opacity: 1;  
     `}
+  }
+  &:active {
+    transform: scale(1.02);
   }
 
   // 기본 스타일
