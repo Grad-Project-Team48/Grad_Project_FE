@@ -11,6 +11,7 @@ export default function Button({
   type = 'button',
   border = 'none',
   fontFamily = 'Gmarket Sans',
+  $fontWeight = '300',
   marginTop,
   onClick,
   children,
@@ -30,6 +31,7 @@ export default function Button({
       onClick={onClick}
       $width={width}
       $fontFamily={fontFamily}
+      $fontWeight={$fontWeight}
       $marginTop={marginTop}
 
       // 반응형 추후 추가
@@ -76,6 +78,19 @@ const StyledButton = styled.button`
     }
   }};
 
+  font-weight: ${(props) => {
+    switch (props.$fontWeight) {
+      case 'light':
+        return '300';
+      case 'medium':
+        return '500';
+      case "bold":
+        return "700";
+      default:
+        return props.$fontWeight;
+    }
+  }};
+
   color: ${(props) => {
     switch (props.$color) {
       case 'white':
@@ -107,6 +122,7 @@ const StyledButton = styled.button`
   border: ${(props) => props.$border};
   border-radius: ${(props) => props.$borderRadius};
   font-family: ${(props) => props.$fontFamily};
+  font-weight: ${(props) => props.$fontWeight};
   margin-top: ${(props) => props.$marginTop};
   cursor: pointer;
 `;
