@@ -10,35 +10,58 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 
 function Login() {
+  // 상태 관리
   const [idValue, setIdValue] = useState('');
   const [pwValue, setPwValue] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  // 에러 메세지 관리
   const [idError, setIdError] = useState('');
   const [pwError, setPwError] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  // 정규표현식
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
-  const loginValidation = () => {
+  // handler 함수
+  const handleIdChange = (e) => {
+    setIdValue(e.target.value);
+    setIdError('');
+
+    if (idError) setIdError('');
+  };
+
+  const handlePwChange = (e) => {
+    setPwValue(e.target.value);
+    setPwError('');
+
+    if (pwError) setPwError('');
+  };
+
+  // 비밀번호 보이기/숨기기 토글 함수
+  const togglePassword = () => {
+    setShowPassword(!showPassword);
+  };
+
+  // 유효성 검사
+  const validationLogin = () => {
     let valid = true;
 
+    // 이메일 검사
     if (idValue === '') {
       setIdError('이메일 주소를 입력해 주세요.');
       valid = false;
     } else if (!emailRegex.test(idValue)) {
       setIdError('이메일 형식이 올바르지 않습니다.');
       valid = false;
-    } else {
-      setIdError('');
     }
 
+    // 비밀번호 검사
     if (pwValue === '') {
       setPwError('비밀번호를 입력해 주세요');
       valid = false;
-    } else {
-      setPwError('');
     }
 
     return valid;
@@ -46,24 +69,14 @@ function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loginValidation()) {
+    if (validationLogin()) {
       console.log('로그인 시도:', idValue);
+
+      // 로그인 성공... 페이지  이동 !!!대시보드 만들고 바꿔놓을 것!!!
+      navigate('/');
     }
-  };
 
-  const handleIdChange = (e) => {
-    setIdValue(e.target.value);
-    setIdError('');
-  };
-
-  const handlePwChange = (e) => {
-    setPwValue(e.target.value);
-    setPwError('');
-  };
-
-  // 비밀번호 보이기/숨기기 토글 함수
-  const togglePassword = () => {
-    setShowPassword(!showPassword);
+    //api
   };
 
   return (
@@ -77,61 +90,67 @@ function Login() {
           noValidate
           autoComplete="on"
         >
-          {/* 이메일 입력창 */}
-          <InputWrapper $isError={!!idError}>
-            <InputIcon src={UserIcon} alt="이메일" />
-            <Input
-              type="email"
-              value={idValue}
-              onChange={handleIdChange}
-              required
-              placeholder="이메일"
-            />
-          </InputWrapper>
-          {idError && <ErrorMsg>{idError}</ErrorMsg>}
+          <InputGroup>
+            {/* 이메일 입력창 */}
+            <Section>
+              <InputWrapper $isError={!!idError}>
+                <InputIcon src={UserIcon} alt="이메일" />
+                <Input
+                  type="email"
+                  value={idValue}
+                  onChange={handleIdChange}
+                  required
+                  placeholder="이메일"
+                />
+              </InputWrapper>
+              {idError && <ErrorMsg>{idError}</ErrorMsg>}
+            </Section>
 
-          {/* 비밀번호 입력창 */}
-          <InputWrapper $isError={!!pwError}>
-            <InputIcon src={LockIcon} alt="비밀번호" />
-            <Input
-              type={showPassword ? 'text' : 'password'}
-              value={pwValue}
-              onChange={handlePwChange}
-              required
-              // autoComplete=''
-              placeholder="비밀번호"
-            />
-            <ViewIcon onClick={togglePassword}>
-              <img
-                src={showPassword ? EyesOpen : EyesShut}
-                alt="비밀번호 토글"
-              />
-            </ViewIcon>
-          </InputWrapper>
-          {pwError && <ErrorMsg>{pwError}</ErrorMsg>}
+            {/* 비밀번호 입력창 */}
+            <Section>
+              <InputWrapper $isError={!!pwError}>
+                <InputIcon src={LockIcon} alt="비밀번호" />
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  value={pwValue}
+                  onChange={handlePwChange}
+                  required
+                  autoComplete="current-password"
+                  placeholder="비밀번호"
+                />
+                <ViewIcon onClick={togglePassword}>
+                  <img
+                    src={showPassword ? EyesOpen : EyesShut}
+                    alt="비밀번호 토글"
+                  />
+                </ViewIcon>
+              </InputWrapper>
+              {pwError && <ErrorMsg>{pwError}</ErrorMsg>}
+            </Section>
+          </InputGroup>
 
           {/* 로그인 버튼 */}
           <Button
+            type="submit"
             backgroundColor="main"
             width="100%"
             height="4.5rem"
             borderRadius="0.5rem"
             fontSize="2.5rem"
-            color='white'
-            marginTop = "1.1rem"
+            color="white"
           >
             로그인
           </Button>
         </Form>
 
-        {/* 하단 메뉴 */}
+        {/* 회원가입 메뉴 */}
         <SignupContents>
           <SignupText>계정이 없으신가요?</SignupText>
-          <SignupLink>회원가입</SignupLink>
+          <SignupLink to="/signup">회원가입</SignupLink>
         </SignupContents>
 
         {/* 하단 로고 */}
-        <LogoLink>
+        <LogoLink to="/">
           <img src={LogoImg} alt="Bleyend Logo" />
         </LogoLink>
       </LoginBox>
@@ -139,6 +158,7 @@ function Login() {
   );
 }
 
+export default Login;
 // --- 스타일 정의 ---
 
 const Container = styled.div`
@@ -176,7 +196,11 @@ const Form = styled.form`
   flex-direction: column;
   gap: 1.6rem;
 `;
-
+const InputGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem; /* 인풋들 사이의 간격 */
+`;
 const InputWrapper = styled.div`
   display: flex;
   align-items: center;
@@ -187,7 +211,15 @@ const InputWrapper = styled.div`
   box-sizing: border-box;
   background-color: white;
   box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.1);
+  position: relative;
 `;
+
+const Section = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+`;
+
 const InputIcon = styled.img`
   width: 1.9rem;
   margin-right: 1rem;
@@ -196,9 +228,21 @@ const InputIcon = styled.img`
 
 const ErrorMsg = styled.span`
   color: #ff0000;
-  font-size: 1.3rem;
-  margin-left: 0.5rem;
+  font-size: 1.2rem;
   font-weight: 300;
+  text-align: ${(props) => props.align || 'left'};
+  animation: slideDown 0.2s ease-out;
+
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 `;
 
 const Input = styled.input`
@@ -219,6 +263,7 @@ const Input = styled.input`
     color: #94a3b8;
     line-height: center;
   }
+  transition: all 0.2s ease-in-out;
 `;
 
 const ViewIcon = styled.span`
@@ -227,10 +272,20 @@ const ViewIcon = styled.span`
   align-items: center;
   margin-left: 1rem;
 
+  &:active {
+    transform: scale(0.9); 
+  }
+
   img {
     width: 1.7rem;
     height: 1.7rem;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+    animation: fadeIn 0.3s ease-in-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0.5; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
   }
 `;
 
@@ -249,11 +304,15 @@ const SignupText = styled.p`
   margin: 0;
 `;
 
-const SignupLink = styled.span`
+const SignupLink = styled(Link)`
   font-size: 1.3rem;
   color: #94a3b8;
   text-decoration: underline;
   cursor: pointer;
+
+  &:active {
+    transform: scale(1.02);
+  }
 `;
 
 const LogoLink = styled(Link)`
@@ -272,5 +331,3 @@ const LogoLink = styled(Link)`
     transform: scale(1.02);
   }
 `;
-
-export default Login;
