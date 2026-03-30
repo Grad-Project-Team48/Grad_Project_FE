@@ -36,16 +36,17 @@ export default function AuthHeader() {
               <img src={UserProfile} alt="user profile" />
             </div>
           </ProfileWrapper>
-          <UserName>{userData.name}</UserName>
-          <ToggleBtn
-            src={ToggleIcon}
-            $isOpen={isUserOpen}
-            alt="profile toggle"
-          />
-
+          <UserNameWrapper>
+            <UserName>{userData.name}</UserName>
+            <ToggleBtn
+              src={ToggleIcon}
+              $isOpen={isUserOpen}
+              alt="profile toggle"
+            />
+          </UserNameWrapper>
           {/* 유저 정보 설정 드롭다운 */}
           {isUserOpen && (
-            <Dropdown width="26rem" left="0" top="6rem">
+            <Dropdown width="26rem" left="0" top="7.2rem">
               {/* <MenuItem onClick={() => Navigate('/profile')}>프로필 설정</MenuItem> */}
               <MenuItem>프로필 설정</MenuItem>
               <MenuItem>로그아웃</MenuItem>
@@ -61,7 +62,7 @@ export default function AuthHeader() {
 
           {/* 알림 드롭다운 */}
           {isNoticeOpen && (
-            <Dropdown width="36rem" right="0" top="6rem">
+            <Dropdown width="36rem" right="0" top="7rem">
               <NoticeHeader>모든 알림</NoticeHeader>
               <Divider />
               <NoticeList>
@@ -108,7 +109,6 @@ const HeaderContainer = styled.header`
   padding: 0 3rem;
   background-color: #ffffff;
   box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.25);
-  border-bottom: 1px solid #0f172a;
   position: sticky;
   top: 0;
   z-index: 1000;
@@ -117,7 +117,7 @@ const HeaderContainer = styled.header`
 const UserSection = styled.div`
   display: flex;
   align-items: center;
-  gap: 1.2rem;
+  gap: 1rem;
   cursor: pointer;
   position: relative;
   padding: 0.6rem 1rem;
@@ -126,22 +126,40 @@ const UserSection = styled.div`
 const ProfileWrapper = styled.div`
   display: flex;
   img {
-    width: 4rem;
+    width: 3.8rem;
   }
 `;
-
+const UserNameWrapper = styled.div`
+  display: flex;
+  gap: 0.3rem;
+`;
 const UserName = styled.span`
   font-size: 2rem;
-  color: #0f172a;
   font-weight: 300;
+  color: #0f172a;
   line-height: 3px;
   padding-top: 0.2rem;
 `;
 
 const ToggleBtn = styled.img`
-  width: 2rem;
+  width: 1.6rem;
   transition: transform 0.2s;
   transform: ${(props) => (props.$isOpen ? 'rotate(180deg)' : 'rotate(0)')};
+`;
+
+const MenuItem = styled.div`
+  padding: 0.8rem 0.8rem;
+  margin: 0.4rem 0.4rem;
+  font-size: 1.2rem;
+  font-weight: 300;
+  color: #0f172a;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  transition: background-color 0.2s ease;
+  background-color: transparent;
+  &:hover {
+    background-color: rgba(117, 132, 156, 0.3);
+  }
 `;
 
 const NoticeSection = styled.div`
@@ -158,11 +176,10 @@ const NoticeBtn = styled.button`
   transition: all 0.2s;
 
   &:hover {
-    background-color: #75849c;
-    opacity: 0.3;
+    background-color: rgba(117, 132, 156, 0.3);
   }
   img {
-    width: 2.7rem;
+    width: 2rem;
     opacity: 1;
   }
 `;
@@ -170,21 +187,11 @@ const NoticeBtn = styled.button`
 const RedDot = styled.div`
   position: absolute;
   top: 0.8rem;
-  right: 0.8rem;
-  width: 0.6rem;
-  height: 0.6rem;
+  right: 0.7rem;
+  width: 0.4rem;
+  height: 0.4rem;
   background-color: #ff0000;
   border-radius: 50%;
-  border: 1px solid #ffffff;
-`;
-
-const MenuItem = styled.div`
-  padding: 1.2rem 2rem;
-  font-size: 1.2rem;
-  color: #0f172a;
-  &:hover {
-    background-color: #f8fafc;
-  }
 `;
 
 const NoticeHeader = styled.div`
@@ -193,10 +200,11 @@ const NoticeHeader = styled.div`
   font-size: 1.2rem;
   text-align: right;
 `;
+
 const Divider = styled.div`
   width: 100%;
   height: 1px;
-  background-color: #75849c;
+  background-color: rgba(117, 132, 156, 0.3);
   opacity: 0.3;
   margin: 0;
 `;
@@ -218,12 +226,13 @@ const NoticeList = styled.div`
 const NoticeItem = styled.div`
   padding: 1.5rem 2rem;
   font-size: 1.2rem;
-  border-bottom: 1px solid #75849c;
   cursor: pointer;
   border-radius: 0.5rem;
+  padding: 0.8rem 0.8rem;
+  margin: 0.4rem 0.4rem;
 
   &:hover {
-    background-color: #75849c;
+    background-color: rgba(117, 132, 156, 0.3);
   }
 
   &:last-child {

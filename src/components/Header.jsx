@@ -44,7 +44,6 @@ const HeaderContainer = styled.header`
   padding: 0 3rem;
   background-color: #ffffff;
   box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.25);
-  border-bottom: 1px solid #0f172a;
   position: sticky;
   top: 0;
   z-index: 1000;

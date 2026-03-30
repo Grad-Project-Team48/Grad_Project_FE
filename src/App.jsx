@@ -6,6 +6,7 @@ import Header from './components/Header';
 import AuthHeader from './components/AuthHeader';
 import Login from './pages/login/login';
 import Signup from './pages/signup/Signup';
+import MainLayout from './components/layout/MainLayout';
 import Dashboard from './pages/dashboard/Dashboard';
 
 function App() {
@@ -15,11 +16,17 @@ function App() {
         <GlobalStyle />
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route element={<AuthHeader />}>
-            <Route path="/signup" element={<Signup />} />
+          <Route path="/signup" element={<Signup />} />
+
+          <Route element={<MainLayout />}>
             <Route path="/" element={<Dashboard />} />
+            {/* <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/recent" element={<Recent />} />
+            <Route path="/all" element={<AllDocuments />} />
+            <Route path="/trash" element={<Trash />} /> */}
+            {/* 새 문서 올리는 페이지도 여기에 추가! */}
+            {/* <Route path="/new-document" element={<NewDocument />} /> */}
           </Route>
-          <Route path="/dashboard" element={<Dashboard />} />
         </Routes>
       </BrowserRouter>
     </Provider>
