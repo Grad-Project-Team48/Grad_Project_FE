@@ -8,6 +8,8 @@ import EyesShut from '../../assets/icon_eyes_shut.svg';
 import Button from '../../components/Button';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { login as apiLogin } from '../../api/auth';
+import { login as reduxLogin } from '../../redux/slices/authSlice';
 
 function Login() {
   // 상태 관리
@@ -48,8 +50,6 @@ function Login() {
   // 유효성 검사
   const validationLogin = () => {
     let valid = true;
-
-    // 이메일 검사
     if (idValue === '') {
       setIdError('이메일 주소를 입력해 주세요.');
       valid = false;
@@ -57,26 +57,33 @@ function Login() {
       setIdError('이메일 형식이 올바르지 않습니다.');
       valid = false;
     }
-
-    // 비밀번호 검사
     if (pwValue === '') {
       setPwError('비밀번호를 입력해 주세요');
       valid = false;
     }
-
     return valid;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (validationLogin()) {
-      console.log('로그인 시도:', idValue);
+    if (!validationLogin()) return;
 
-      // 로그인 성공... 페이지  이동 !!!대시보드 만들고 바꿔놓을 것!!!
-      navigate('/');
+    try {
+      const res = await apiLogin(idValue, pwValue);
+      
+      dispatch(
+        reduxLogin({
+          user: res.data.user,
+          token: res.data.access,
+        }),
+      );
+
+
+      navigate('/', { replace: true });
+    } catch (error) {
+      console.error('로그인 실패:', error);
+      alert('로그인에 실패했습니다. 아이디와 비밀번호를 확인해주세요.');
     }
-
-    //api
   };
 
   return (
@@ -273,7 +280,7 @@ const ViewIcon = styled.span`
   margin-left: 1rem;
 
   &:active {
-    transform: scale(0.9); 
+    transform: scale(0.9);
   }
 
   img {
@@ -284,8 +291,14 @@ const ViewIcon = styled.span`
   }
 
   @keyframes fadeIn {
-    from { opacity: 0.5; transform: scale(0.8); }
-    to { opacity: 1; transform: scale(1); }
+    from {
+      opacity: 0.5;
+      transform: scale(0.8);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
   }
 `;
 

@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useDispatch } from 'react-redux';
 import styled from 'styled-components';
 import { Outlet, useNavigate } from 'react-router-dom';
 import useOutsideClick from '../hooks/useOutsideClick';
@@ -6,9 +7,12 @@ import Dropdown from './Dropdown';
 import ToggleIcon from '../assets/btn_toggle.svg';
 import NoticeIcon from '../assets/icon_notice.svg';
 import UserProfile from '../assets/icon_user_profile.svg';
+import { logout as apiLogout } from '../api/auth';
+import { logout as reduxLogout } from '../redux/slices/authSlice';
 
 export default function AuthHeader() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   // 유저 정보/ 알림 토글 열림 여부
   const [isUserOpen, setIsUserOpen] = useState(false);
   const [isNoticeOpen, setIsNoticeOpen] = useState(false);
@@ -23,7 +27,19 @@ export default function AuthHeader() {
 
   useOutsideClick(userSectionRef, () => setIsUserOpen(false));
   useOutsideClick(noticeSectionRef, () => setIsNoticeOpen(false));
+  const handleLogout = async () => {
+    try {
+      await apiLogout();
 
+      dispatch(reduxLogout());
+
+      navigate('/login', { replace: true });
+    } catch (error) {
+      console.error('로그아웃 오류:', error);
+      dispatch(reduxLogout());
+      navigate('/login');
+    }
+  };
   return (
     <>
       <HeaderContainer>
@@ -49,7 +65,7 @@ export default function AuthHeader() {
             <Dropdown width="26rem" left="0" top="7.2rem">
               {/* <MenuItem onClick={() => Navigate('/profile')}>프로필 설정</MenuItem> */}
               <MenuItem>프로필 설정</MenuItem>
-              <MenuItem>로그아웃</MenuItem>
+              <MenuItem onClick={handleLogout}>로그아웃</MenuItem>
             </Dropdown>
           )}
         </UserSection>

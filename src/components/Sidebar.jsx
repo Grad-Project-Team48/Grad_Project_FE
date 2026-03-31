@@ -9,6 +9,7 @@ import SidebarIcon from '../assets/icon_sidebar.svg';
 import PlusIcon from '../assets/icon_plus.svg';
 import ToggleIcon from '../assets/btn_toggle.svg';
 
+
 const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
   const navigate = useNavigate();
   const teamSectionRef = useRef(null);
