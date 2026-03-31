@@ -70,11 +70,11 @@ function Login() {
 
     try {
       const res = await apiLogin(idValue, pwValue);
-      
+
       dispatch(
         reduxLogin({
           user: res.data.user,
-          token: res.data.access,
+          accessToken: res.data.access,
         }),
       );
 

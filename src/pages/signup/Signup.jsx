@@ -38,7 +38,7 @@ function SignUp() {
   // 정규표현식
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const passwordRegex =
-    /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*()_+={}\]:;"'<>,.?/\\|`~]).{8,16}$/;
+    /^(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*()_+={}\]:;"'<>,.?/\\|`~]).{8,16}$/;
   const nameRegex = /^[가-힣a-zA-Z0-9]{2,10}$/;
 
   // 인증코드 타이머 로직
@@ -47,7 +47,7 @@ function SignUp() {
     if (isTimerActive && timeLeft > 0) {
       timer = setInterval(() => {
         const now = Date.now();
-        const diff = Math.max(0, Math.floor((startTime + 180000 - now) / 1000));
+        const diff = Math.max(0, Math.floor((startTime + 300000 - now) / 1000));
 
         setTimeLeft(diff);
 
@@ -87,6 +87,7 @@ function SignUp() {
       setDomain(value);
     }
     setIdError('');
+    setIsEmailAvailable(false);
   };
 
   const handleNameChange = (e) => {
@@ -97,18 +98,51 @@ function SignUp() {
   };
 
   const handlePwChange = (e) => {
-    setPwValue(e.target.value);
-    setPwError('');
+    const value = e.target.value;
+    setPwValue(value);
 
-    if (pwError) setPwError(''); // 에러 뜬 상태에서 재입력하면 에러 지워주기!
+    const errorMsg = getPasswordErrorMessage(value);
+    setPwError(errorMsg);
+
+    if (pwConfirmValue && value !== pwConfirmValue) {
+      setPwConfirmError('비밀번호가 일치하지 않습니다.');
+    } else {
+      setPwConfirmError('');
+    }
   };
 
   const handlePwConfirmChange = (e) => {
-    setPwConfirmValue(e.target.value);
-    setPwConfirmError('');
+    const value = e.target.value;
+    setPwConfirmValue(value);
 
-    if (pwConfirmError) setPwConfirmError(''); // 에러 뜬 상태에서 재입력하면 에러 지워주가
+    if (value === '') {
+      setPwConfirmError('비밀번호 확인이 필요합니다.');
+    } else if (value !== pwValue) {
+      setPwConfirmError('비밀번호가 일치하지 않습니다.');
+    } else {
+      setPwConfirmError('');
+    }
   };
+  // 비번 오류메세지 생성
+  // 상세 에러 메시지 생성을 위한 함수
+  const getPasswordErrorMessage = (password) => {
+    if (password.length === 0) return '비밀번호를 입력해 주세요.';
+    if (password.length < 8 || password.length > 16)
+      return '8~16자 사이로 입력해 주세요.';
+
+    const hasLow = /[a-z]/.test(password);
+    const hasNum = /\d/.test(password);
+    const hasSpec = /[!@#$%^&*()_+={}\]:;"'<>,.?/\\|`~]/.test(password);
+    const hasUpper = /[A-Z]/.test(password);
+
+    if (hasUpper) return '대문자는 포함할 수 없습니다.';
+    if (!hasLow) return '영문 소문자가 포함되어야 합니다.';
+    if (!hasNum) return '숫자가 포함되어야 합니다.';
+    if (!hasSpec) return '특수문자가 포함되어야 합니다.';
+
+    return '';
+  };
+
   // 이메일 중복 확인
   const handleCheckEmail = async () => {
     if (!idValue || !domain) {
@@ -135,7 +169,7 @@ function SignUp() {
       setIsSent(true);
       setIsTimerActive(true);
       setStartTime(Date.now());
-      setTimeLeft(180);
+      setTimeLeft(300);
       setAuthError('');
       alert('인증 코드가 발송되었습니다.');
     } catch (err) {
@@ -183,18 +217,11 @@ function SignUp() {
       setNameError('이름은 2글자 이상이어야 합니다.');
       valid = false;
     }
-
-    // 비밀번호 검사
-    if (pwValue === '') {
-      setPwError('필수 입력 정보입니다.');
+    // 비밀번호 검사 + 재검사
+    if (!pwConfirmValue) {
+      setPwConfirmError('비밀번호 확인이 필요합니다.');
       valid = false;
-    } else if (!passwordRegex.test(pwValue)) {
-      setPwError('대문자, 숫자, 특수문자를 포함한 8~16자로 입력해주세요.');
-      valid = false;
-    }
-
-    // 비밀번호 재확인 검사
-    if (pwConfirmValue !== pwValue) {
+    } else if (pwValue !== pwConfirmValue) {
       setPwConfirmError('비밀번호가 일치하지 않습니다.');
       valid = false;
     }
@@ -359,7 +386,7 @@ function SignUp() {
             <Section>
               <InputWrapper $isError={!!pwError}>
                 <Input
-                  placeholder="비밀번호 (대문자, 특수문자 포함 8~16자)"
+                  placeholder="비밀번호 (소문자, 숫자, 특수문자 포함 8~16자)"
                   type="password"
                   value={pwValue}
                   onChange={handlePwChange}
