@@ -4,12 +4,19 @@ import LogoImg from '../../assets/Logo_plain_1.svg';
 import ToggleBtn from '../../assets/btn_toggle.svg';
 import Button from '../../components/Button';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+  checkEmail,
+  sendVerificationCode,
+  verifyCode,
+  register,
+} from '../../api/auth';
 
 function SignUp() {
+  const navigate = useNavigate();
   // 상태 관리
   const [idValue, setIdValue] = useState('');
   const [domain, setDomain] = useState('');
-  const [isCustom, setIsCustom] = useState('');
+  const [isCustom, setIsCustom] = useState(false);
   const [nameValue, setNameValue] = useState('');
   const [pwValue, setPwValue] = useState('');
   const [pwConfirmValue, setPwConfirmValue] = useState('');
@@ -18,6 +25,7 @@ function SignUp() {
   const [isTimerActive, setIsTimerActive] = useState(false);
   const [isSent, setIsSent] = useState(false);
   const [startTime, setStartTime] = useState(null); // 시작 시간 기록용
+  const [isAuthVerified, setIsAuthVerified] = useState(false); // 인증 완료 상태
 
   // 에러/성공 메세지
   const [idError, setIdError] = useState('');
@@ -101,30 +109,56 @@ function SignUp() {
 
     if (pwConfirmError) setPwConfirmError(''); // 에러 뜬 상태에서 재입력하면 에러 지워주가
   };
+  // 이메일 중복 확인
+  const handleCheckEmail = async () => {
+    if (!idValue || !domain) {
+      setIdError('이메일을 먼저 입력해주세요.');
+      return;
+    }
+    const fullEmail = `${idValue}@${domain}`;
 
-  // (타이머) 인증 버튼 클릭 핸들러
-  const handleSendAuthCode = () => {
-    // api 호출 ...
-
-    setIsSent(true);
-    setIsTimerActive(true);
-    setStartTime(Date.now()); // 클릭한 정밀 시각을 저장
-    setTimeLeft(180);
-    setAuthError('');
-    console.log('인증코드 전송됨');
+    try {
+      await checkEmail(fullEmail);
+      setIsEmailAvailable(true);
+      setIdError('');
+    } catch (err) {
+      setIsEmailAvailable(false);
+      setIdError(err.response?.data?.message || '이미 사용 중인 이메일입니다.');
+    }
   };
+  // (타이머) 인증 버튼 클릭 핸들러
+  // 인증코드 발송 연결
+  const handleSendAuthCode = async () => {
+    const fullEmail = `${idValue}@${domain}`;
+    try {
+      await sendVerificationCode(fullEmail);
+      setIsSent(true);
+      setIsTimerActive(true);
+      setStartTime(Date.now());
+      setTimeLeft(180);
+      setAuthError('');
+      alert('인증 코드가 발송되었습니다.');
+    } catch (err) {
+      setAuthError('코드 발송에 실패했습니다. 이메일을 확인해주세요.');
+    }
+  };
+
   // 인증코드 확인
-  const handleConfirmAuthCode = () => {
-    // 입력창 비어 있을 때
+  const handleConfirmAuthCode = async () => {
     if (!authCode.trim()) {
       setAuthError('인증코드를 입력해 주세요.');
       return;
     }
-
-    // 모든 조건 통과 시 확인용
-    console.log('인증 시도:', authCode);
-    // 여기에 서버 통신 후 성공/실패 처리 추가
-    // 예: if(authCode === '1234') { setAuthError(''); alert('인증 성공!'); }
+    const fullEmail = `${idValue}@${domain}`;
+    try {
+      await verifyCode(fullEmail, authCode);
+      setIsAuthVerified(true);
+      setIsTimerActive(false);
+      setAuthError('');
+      alert('이메일 인증이 완료되었습니다.');
+    } catch (err) {
+      setAuthError('인증번호가 일치하지 않거나 만료되었습니다.');
+    }
   };
 
   // 유효성 검사
@@ -170,16 +204,27 @@ function SignUp() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (validationSignup()) {
-      console.log('회원가입 데이터:', {
-        email: `${idValue}@${domain}`,
-        nickname: nameValue,
-        password: pwValue,
-      });
+    if (!isAuthVerified) {
+      setAuthError('이메일 인증을 완료해야 합니다.');
+      return;
+    }
 
-      //api 호출 로직...
+    if (validationSignup()) {
+      try {
+        const fullEmail = `${idValue}@${domain}`;
+        await register(fullEmail, nameValue, pwValue, pwConfirmValue);
+
+        alert('회원가입을 축하합니다! 로그인 페이지로 이동합니다.');
+        navigate('/login');
+      } catch (err) {
+        alert(
+          err.response?.data?.message ||
+            '회원가입에 실패했습니다. 다시 시도해주세요.',
+        );
+      }
     }
   };
+
   return (
     <Container>
       <SignUpBox>
@@ -196,6 +241,7 @@ function SignUp() {
                     required
                     value={idValue}
                     onChange={handleIdChange}
+                    readOnly={isAuthVerified}
                   />
                 </InputWrapper>
                 <AtSymbol>@</AtSymbol>
@@ -207,12 +253,16 @@ function SignUp() {
                       onChange={(e) => setDomain(e.target.value)}
                       required
                       autoFocus
+                      readOnly={isAuthVerified}
                     />
                   </DomainInputWrapper>
                 ) : (
                   <SelectWrapper>
                     {/* 이메일 도메인 선택하기 */}
-                    <select onChange={handleDomainChange}>
+                    <select
+                      onChange={handleDomainChange}
+                      disabled={isAuthVerified}
+                    >
                       <option value="">선택</option>
                       <option value="gmail.com">gmail.com</option>
                       <option value="naver.com">naver.com</option>
@@ -232,7 +282,7 @@ function SignUp() {
                   fontSize="1.5rem"
                   color="white"
                   height="100%"
-                  onClick={() => idValue && setIsEmailAvailable(true)} // 테스트용
+                  onClick={handleCheckEmail}
                 >
                   중복 확인
                 </Button>
@@ -259,7 +309,9 @@ function SignUp() {
                   fontSize="1.5rem"
                   color="white"
                   onClick={handleSendAuthCode}
-                  disabled={isTimerActive}
+                  disabled={
+                    isTimerActive || isAuthVerified || !isEmailAvailable
+                  }
                 >
                   {isSent ? '재전송하기' : '인증코드 전송'}
                 </Button>
@@ -273,7 +325,7 @@ function SignUp() {
                       setAuthCode(e.target.value);
                       if (authError) setAuthError('');
                     }}
-                    required
+                    readOnly={isAuthVerified}
                   />
                   <ConfirmBtn
                     type="button"
@@ -288,7 +340,6 @@ function SignUp() {
                   </ConfirmBtn>
                 </InputWrapper>
               </Row>
-
               {authError && <ErrorMsg align="right">{authError}</ErrorMsg>}
             </Section>
 
@@ -344,11 +395,11 @@ function SignUp() {
             borderRadius="0.5rem"
             fontSize="2.5rem"
             fontWeight="light"
+            disabled={!isAuthVerified}
           >
             회원가입
           </Button>
         </Form>
-
 
         <LoginContents>
           <LoginText> 이미 계정이 있으신가요?</LoginText>
