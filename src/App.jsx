@@ -8,6 +8,8 @@ import Login from './pages/login/login';
 import Signup from './pages/signup/Signup';
 import MainLayout from './components/layout/MainLayout';
 import Dashboard from './pages/dashboard/Dashboard';
+import NewDocument from './pages/newDocument/NewDocument';
+import RecentDocument from './pages/recent/RecentDocument';
 
 function App() {
   return (
@@ -20,12 +22,12 @@ function App() {
 
           <Route element={<MainLayout />}>
             <Route path="/" element={<Dashboard />} />
-            {/* <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/recent" element={<Recent />} />
-            <Route path="/all" element={<AllDocuments />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+             <Route path="/recent" element={<RecentDocument />} />
+            {/*<Route path="/all" element={<AllDocuments />} />
             <Route path="/trash" element={<Trash />} /> */}
             {/* 새 문서 올리는 페이지도 여기에 추가! */}
-            {/* <Route path="/new-document" element={<NewDocument />} /> */}
+            <Route path="/new-document" element={<NewDocument />} />
           </Route>
         </Routes>
       </BrowserRouter>
