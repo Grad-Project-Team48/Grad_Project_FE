@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, forwardRef } from 'react';
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import useOutsideClick from '../hooks/useOutsideClick';
@@ -9,7 +9,7 @@ import SidebarIcon from '../assets/icon_sidebar.svg';
 import PlusIcon from '../assets/icon_plus.svg';
 import ToggleIcon from '../assets/btn_toggle.svg';
 
-export default function Sidebar({ isOpen, setIsOpen }) {
+const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
   const navigate = useNavigate();
   const teamSectionRef = useRef(null);
 
@@ -33,7 +33,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
   return (
     <>
       {/* 사이드바 본체 */}
-      <SidebarContainer $isOpen={isOpen}>
+      <SidebarContainer $isOpen={isOpen} ref={ref}>
         {/* 검색 영역 */}
         <SearchWrapper>
           <input type="text" />
@@ -42,7 +42,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
         {/* 상단 메뉴 */}
         <MenuSection>
-          <MenuItem onClick={() => navigate('/new')}>
+          <MenuItem onClick={() => navigate('/new-document')}>
             <img src={PlusIcon} alt="new document" className="menu-icon plus" />
             <span>새 문서</span>
           </MenuItem>
@@ -97,7 +97,9 @@ export default function Sidebar({ isOpen, setIsOpen }) {
               </Dropdown>
             )}
           </TeamHeader>
-          <TeamMenuItem>대시보드</TeamMenuItem>
+          <TeamMenuItem onClick={() => navigate('/dashboard')}>
+            대시보드
+          </TeamMenuItem>
           <TeamMenuItem>관리</TeamMenuItem>
         </TeamSection>
 
@@ -109,7 +111,8 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       </SidebarContainer>
     </>
   );
-}
+});
+export default Sidebar;
 
 // --- 스타일 정의 ---
 
