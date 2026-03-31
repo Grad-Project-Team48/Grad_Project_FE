@@ -3,7 +3,7 @@ import { createSlice } from '@reduxjs/toolkit';
 const initialState = {
   isLoggedIn: false,
   user: null,
-  token: null, // JWT 토큰을 저장할 공간 추가
+  accessToken: null,
 };
 
 const authSlice = createSlice({
@@ -13,14 +13,15 @@ const authSlice = createSlice({
     login: (state, action) => {
       state.isLoggedIn = true;
       state.user = action.payload.user;
-      state.token = action.payload.token; 
+      state.accessToken = action.payload.accessToken;
     },
     logout: (state) => {
       state.isLoggedIn = false;
       state.user = null;
-      state.token = null; 
+      state.accessToken = null;
 
-      localStorage.removeItem('token'); 
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
     },
   },
 });
