@@ -1,34 +1,27 @@
-import React, { useRef, useState } from 'react';
-import styled from 'styled-components';
+import React, { useRef, useState, useEffect } from 'react';
+import styled, { keyframes, css } from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import useOutsideClick from '../../hooks/useOutsideClick';
 import Dropdown from '../../components/Dropdown';
+import DocumentInfo from '../../components/DocumentInfo';
+import { getDashboardStats, getDocuments } from '../../api/documents';
 import ToggleIcon from '../../assets/btn_toggle.svg';
 import PlusIcon from '../../assets/icon_plus.svg';
-import DocumentInfo from '../../components/DocumentInfo';
+
 function Dashboard() {
   const navigate = useNavigate();
 
-  // 임시 데이터
-  const stats = {
-    percent: 50,
-    total: 10,
-    waiting: 0,
-    processing: 5,
-    completed: 5,
-  };
-  const teams = { name: '팀 01' };
-  const documents = Array.from({ length: 12 }, (_, i) => ({
-    id: i,
-    name: '문서이름',
-    date: '2026.03.30',
-  }));
+  // ── 상태 ──────────────────────────────────────────────────────
+  const [stats, setStats] = useState(null);
+  const [documents, setDocuments] = useState([]);
+  const [isStatsLoading, setIsStatsLoading] = useState(true);
+  const [isDocsLoading, setIsDocsLoading] = useState(true);
 
   const [filterStatus, setFilterStatus] = useState('전체');
   const [sortOrder, setSortOrder] = useState('최신순');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isSortOpen, setIsSortOpen] = useState(false);
-  // 문서정보 모달 열었다 닫기
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState(null);
 
@@ -38,16 +31,75 @@ function Dashboard() {
   useOutsideClick(filterRef, () => setIsFilterOpen(false));
   useOutsideClick(sortRef, () => setIsSortOpen(false));
 
+  // ── API 호출 ──────────────────────────────────────────────────
+
+  // 대시보드 통계
+  useEffect(() => {
+    const fetchStats = async () => {
+      setIsStatsLoading(true);
+      try {
+        const res = await getDashboardStats();
+        setStats(res);
+      } catch (err) {
+        console.error('통계 불러오기 실패:', err);
+      } finally {
+        setIsStatsLoading(false);
+      }
+    };
+    fetchStats();
+  }, []);
+
+  // 공유된 문서 목록 (필터/정렬 변경 시 재호출)
+  useEffect(() => {
+    const fetchDocuments = async () => {
+      setIsDocsLoading(true);
+
+      // filterStatus → API params 변환
+      const statusMap = {
+        전체: undefined,
+        검수중: 'reviewing',
+        검수완료: 'completed',
+      };
+      // sortOrder → API params 변환
+      const sortMap = {
+        최신순: '-created_at',
+        오래된순: 'created_at',
+        이름순: 'title',
+      };
+
+      try {
+        const res = await getDocuments({
+          status: statusMap[filterStatus],
+          ordering: sortMap[sortOrder],
+        });
+        console.log('docs res:', res); // 응답 구조 확인용 - 확인 후 삭제
+        const list = Array.isArray(res)
+          ? res
+          : Array.isArray(res?.results)
+            ? res.results
+            : [];
+        setDocuments(list);
+      } catch (err) {
+        console.error('문서 목록 불러오기 실패:', err);
+      } finally {
+        setIsDocsLoading(false);
+      }
+    };
+    fetchDocuments();
+  }, [filterStatus, sortOrder]);
+
+  // ── 핸들러 ────────────────────────────────────────────────────
   const handleDocClick = (doc) => {
-    setSelectedDoc({
-      ...doc,
-      team: '팀 01',
-      owner: '류다형',
-      updateDate: '2026.03.31',
-      progress: 40,
-    });
+    setSelectedDoc(doc);
     setIsModalOpen(true);
   };
+
+  // ── 통계 값 안전하게 추출 ──────────────────────────────────────
+  const percent = stats?.completion_rate ?? stats?.percent ?? 0;
+  const total = stats?.total ?? 0;
+  const waiting = stats?.waiting ?? 0;
+  const processing = stats?.processing ?? 0;
+  const completed = stats?.completed ?? 0;
 
   return (
     <DashboardContainer>
@@ -56,39 +108,53 @@ function Dashboard() {
         <SectionHeader>
           <Title>대시보드</Title>
           <TeamInfo>
-            <span>{teams.name}</span>
+            <span>{stats?.team_name ?? ''}</span>
             <div className="member-avatars" />
           </TeamInfo>
         </SectionHeader>
 
         <ProgressBox>
-          <ProgressBody>
-            <ChartWrapper>
-              <CircularProgress $percent={stats.percent}>
-                <div className="inner-text">
-                  <strong>{stats.percent}%</strong>
-                </div>
-              </CircularProgress>
-            </ChartWrapper>
-            <StatsGrid>
-              <StatsItem>
-                <span className="label">문서 수</span>
-                <span className="value bold">{stats.total}</span>
-              </StatsItem>
-              <StatsItem>
-                <span className="label">검수 대기</span>
-                <span className="value bold">{stats.waiting}</span>
-              </StatsItem>
-              <StatsItem>
-                <span className="label">검수 중</span>
-                <span className="value bold">{stats.processing}</span>
-              </StatsItem>
-              <StatsItem>
-                <span className="label">검수 완료</span>
-                <span className="value bold">{stats.completed}</span>
-              </StatsItem>
-            </StatsGrid>
-          </ProgressBody>
+          {isStatsLoading ? (
+            <ProgressBody>
+              <SkeletonCircle />
+              <StatsGrid>
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <StatsItem key={i}>
+                    <SkeletonLine width="5rem" height="1.4rem" />
+                    <SkeletonLine width="4rem" height="3rem" />
+                  </StatsItem>
+                ))}
+              </StatsGrid>
+            </ProgressBody>
+          ) : (
+            <ProgressBody>
+              <ChartWrapper>
+                <CircularProgress $percent={percent}>
+                  <div className="inner-text">
+                    <strong>{percent}%</strong>
+                  </div>
+                </CircularProgress>
+              </ChartWrapper>
+              <StatsGrid>
+                <StatsItem>
+                  <span className="label">문서 수</span>
+                  <span className="value bold">{total}</span>
+                </StatsItem>
+                <StatsItem>
+                  <span className="label">검수 대기</span>
+                  <span className="value bold">{waiting}</span>
+                </StatsItem>
+                <StatsItem>
+                  <span className="label">검수 중</span>
+                  <span className="value bold">{processing}</span>
+                </StatsItem>
+                <StatsItem>
+                  <span className="label">검수 완료</span>
+                  <span className="value bold">{completed}</span>
+                </StatsItem>
+              </StatsGrid>
+            </ProgressBody>
+          )}
         </ProgressBox>
       </ProgressSection>
 
@@ -97,6 +163,7 @@ function Dashboard() {
         <SectionHeader>
           <Title>공유된 문서</Title>
           <FilterGroup>
+            {/* 상태 필터 */}
             <FilterWrapper ref={filterRef}>
               <FilterBtn onClick={() => setIsFilterOpen(!isFilterOpen)}>
                 <span>{filterStatus}</span>
@@ -115,11 +182,6 @@ function Dashboard() {
                         setFilterStatus(status);
                         setIsFilterOpen(false);
                       }}
-                      style={{
-                        textAlign: 'left',
-                        flex: 'none',
-                        fontWeight: '300',
-                      }}
                     >
                       {status}
                     </FilterItem>
@@ -128,6 +190,7 @@ function Dashboard() {
               )}
             </FilterWrapper>
 
+            {/* 정렬 필터 */}
             <FilterWrapper ref={sortRef}>
               <FilterBtn onClick={() => setIsSortOpen(!isSortOpen)}>
                 <span>{sortOrder}</span>
@@ -146,11 +209,6 @@ function Dashboard() {
                         setSortOrder(order);
                         setIsSortOpen(false);
                       }}
-                      style={{
-                        textAlign: 'left',
-                        flex: 'none',
-                        fontWeight: '300',
-                      }}
                     >
                       {order}
                     </FilterItem>
@@ -163,6 +221,7 @@ function Dashboard() {
 
         <DocumentBody>
           <DocumentGrid>
+            {/* 새 문서 카드 */}
             <DocumentCard onClick={() => navigate('/new-document')}>
               <NewDocumentCard>
                 <img
@@ -175,21 +234,37 @@ function Dashboard() {
                 <span className="name">새 문서</span>
               </DocInfo>
             </DocumentCard>
-            {documents.map((doc) => (
-              <DocumentCard key={doc.id} onClick={() => handleDocClick(doc)}>
-                <DocThumbnail />
-                <DocInfo>
-                  <span className="name">{doc.name}</span>
-                  <span className="date">{doc.date}</span>
-                </DocInfo>
-              </DocumentCard>
-            ))}
-            {/* 모달 */}
+
+            {/* 문서 목록: 로딩 중이면 스켈레톤 */}
+            {isDocsLoading
+              ? Array.from({ length: 8 }).map((_, i) => (
+                  <DocumentCard key={`skeleton-${i}`}>
+                    <SkeletonThumbnail />
+                    <DocInfo>
+                      <SkeletonLine width="80%" height="1.4rem" />
+                      <SkeletonLine width="50%" height="1.2rem" />
+                    </DocInfo>
+                  </DocumentCard>
+                ))
+              : documents.map((doc) => (
+                  <DocumentCard
+                    key={doc.id}
+                    onClick={() => handleDocClick(doc)}
+                  >
+                    <DocThumbnail />
+                    <DocInfo>
+                      <span className="name">{doc.title ?? doc.name}</span>
+                      <span className="date">{doc.updated_at ?? doc.date}</span>
+                    </DocInfo>
+                  </DocumentCard>
+                ))}
+
+            {/* 문서 정보 모달 */}
             <DocumentInfo
               isOpen={isModalOpen}
               onClose={() => setIsModalOpen(false)}
-              docInfo={selectedDoc}
-              onOpenDoc={() => navigate(`/editor/${selectedDoc.id}`)}
+              docInfo={selectedDoc ?? {}}
+              onOpenDoc={() => navigate(`/editor/${selectedDoc?.id}`)}
               onDownload={() => console.log('다운로드 실행')}
             />
           </DocumentGrid>
@@ -201,7 +276,48 @@ function Dashboard() {
 
 export default Dashboard;
 
-// --- 스타일 정의 ---
+// ── 애니메이션 ─────────────────────────────────────────────────
+
+const shimmer = keyframes`
+  0%   { background-position: -40rem 0; }
+  100% { background-position: 40rem 0; }
+`;
+
+// ── 스켈레톤 공통 ──────────────────────────────────────────────
+
+const skeletonBase = css`
+  background: linear-gradient(
+    90deg,
+    rgba(117, 132, 156, 0.12) 25%,
+    rgba(117, 132, 156, 0.25) 50%,
+    rgba(117, 132, 156, 0.12) 75%
+  );
+  background-size: 80rem 100%;
+  animation: ${shimmer} 1.4s infinite linear;
+  border-radius: 0.4rem;
+`;
+
+const SkeletonLine = styled.div`
+  ${skeletonBase}
+  width: ${({ width }) => width ?? '100%'};
+  height: ${({ height }) => height ?? '1.4rem'};
+`;
+
+const SkeletonCircle = styled.div`
+  ${skeletonBase}
+  width: 20rem;
+  height: 20rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+`;
+
+const SkeletonThumbnail = styled.div`
+  ${skeletonBase}
+  aspect-ratio: 3/4;
+  border-radius: 0.2rem;
+`;
+
+// ── 레이아웃 스타일 ────────────────────────────────────────────
 
 const DashboardContainer = styled.div`
   display: flex;
@@ -279,7 +395,7 @@ const CircularProgress = styled.div`
   height: 20rem;
   border-radius: 50%;
   background: conic-gradient(
-    #1a61c4 ${(props) => (props.$percent || 0) * 3.6}deg,
+    #1a61c4 ${({ $percent }) => ($percent || 0) * 3.6}deg,
     rgba(47, 61, 85, 0.15) 0deg
   );
   box-shadow: 4px 4px 4px rgba(0, 0, 0, 0.5);
@@ -358,7 +474,7 @@ const FilterBtn = styled.div`
   justify-content: space-between;
   gap: 1.3rem;
   padding: 0.8rem 1rem;
-  background-color: #75849c4d; /* 투명도 조정 */
+  background-color: #75849c4d;
   border-radius: 0.5rem;
   cursor: pointer;
   font-size: 1.3rem;
@@ -378,10 +494,13 @@ const FilterItem = styled.div`
   padding: 1rem;
   font-size: 1.3rem;
   color: #0f172a;
-  text-align: center;
+  text-align: left;
+  font-weight: 300;
   cursor: pointer;
+  border-radius: 0.5rem;
+  transition: background-color 0.2s ease;
   &:hover {
-    background-color: #f1f5f9;
+    background-color: rgba(117, 132, 156, 0.3);
   }
 `;
 
@@ -440,12 +559,13 @@ const NewDocumentCard = styled(DocThumbnail)`
   .plus-icon {
     width: 3.2rem;
     opacity: 0.5;
+    transition:
+      opacity 0.2s,
+      transform 0.2s;
   }
-  &:hover {
-    .plus-icon {
-      opacity: 1;
-      transform: scale(1.1);
-    }
+  &:hover .plus-icon {
+    opacity: 1;
+    transform: scale(1.1);
   }
 `;
 
