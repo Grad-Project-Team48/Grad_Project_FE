@@ -16,10 +16,9 @@ const DropdownWrapper = styled.div`
   right: ${(props) => props.$right || 'auto'};
   width: ${(props) => props.$width || '20rem'};
 
-  background-color: #ffffff;
+  background-color: #B9C1CD;
   border-radius: 0.5rem;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-  border: 1px solid #f1f5f9;
   z-index: 1001;
   overflow: hidden;
 `;

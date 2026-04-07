@@ -7,7 +7,7 @@ export default function Button({
   padding = '1rem 2rem',
   color = 'white',
   backgroundColor = 'main',
-  borderRadius = '8rem',
+  borderRadius = '5rem',
   type = 'button',
   border = 'none',
   fontFamily = 'Gmarket Sans',
