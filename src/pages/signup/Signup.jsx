@@ -38,7 +38,7 @@ function SignUp() {
   // 정규표현식
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const passwordRegex =
-    /^(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*()_+={}\]:;"'<>,.?/\\|`~]).{8,16}$/;
+    /^(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*()_+={}\]:;"'<>,.?/\\|`~])[A-Za-z\d!@#$%^&*()_+={}\]:;"'<>,.?/\\|`~]{8,16}$/;
   const nameRegex = /^[가-힣a-zA-Z0-9]{2,10}$/;
 
   // 인증코드 타이머 로직
@@ -133,9 +133,7 @@ function SignUp() {
     const hasLow = /[a-z]/.test(password);
     const hasNum = /\d/.test(password);
     const hasSpec = /[!@#$%^&*()_+={}\]:;"'<>,.?/\\|`~]/.test(password);
-    const hasUpper = /[A-Z]/.test(password);
 
-    if (hasUpper) return '대문자는 포함할 수 없습니다.';
     if (!hasLow) return '영문 소문자가 포함되어야 합니다.';
     if (!hasNum) return '숫자가 포함되어야 합니다.';
     if (!hasSpec) return '특수문자가 포함되어야 합니다.';
@@ -231,24 +229,26 @@ function SignUp() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!isAuthVerified) {
-      setAuthError('이메일 인증을 완료해야 합니다.');
+
+    if (!validationSignup() || !isAuthVerified) {
+      if (!isAuthVerified) {
+        setAuthError('이메일 인증을 완료해야 합니다.');
+        return;
+      }
       return;
     }
 
-    if (validationSignup()) {
-      try {
-        const fullEmail = `${idValue}@${domain}`;
-        await register(fullEmail, nameValue, pwValue, pwConfirmValue);
+    try {
+      const fullEmail = `${idValue}@${domain}`;
+      await register(fullEmail, nameValue, pwValue, pwConfirmValue);
 
-        alert('회원가입을 축하합니다! 로그인 페이지로 이동합니다.');
-        navigate('/login');
-      } catch (err) {
-        alert(
-          err.response?.data?.message ||
-            '회원가입에 실패했습니다. 다시 시도해주세요.',
-        );
-      }
+      alert('회원가입을 축하합니다! 로그인 페이지로 이동합니다.');
+      navigate('/login');
+    } catch (err) {
+      alert(
+        err.response?.data?.message ||
+          '회원가입에 실패했습니다. 다시 시도해주세요.',
+      );
     }
   };
 
