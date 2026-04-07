@@ -1,9 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import styled from 'styled-components';
 import { Outlet, useNavigate } from 'react-router-dom';
 import useOutsideClick from '../hooks/useOutsideClick';
 import Dropdown from './Dropdown';
+import ProfileSettings from './ProfileSettings';
 import ToggleIcon from '../assets/btn_toggle.svg';
 import NoticeIcon from '../assets/icon_notice.svg';
 import UserProfile from '../assets/icon_user_profile.svg';
@@ -13,14 +14,16 @@ import { logout as reduxLogout } from '../redux/slices/authSlice';
 export default function AuthHeader() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
+  const { user } = useSelector((state) => state.auth);
   // 유저 정보/ 알림 토글 열림 여부
   const [isUserOpen, setIsUserOpen] = useState(false);
   const [isNoticeOpen, setIsNoticeOpen] = useState(false);
   // 알림 있다고 가정
   const [hasNotification] = useState(true);
 
-  // 임시용 데이터. 나중에 리덕스에서 가져오기
-  const userData = { name: 'dahyungryu' };
+  // 프로필 설정 모달 상태 추가...
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   const userSectionRef = useRef(null);
   const noticeSectionRef = useRef(null);
@@ -49,11 +52,11 @@ export default function AuthHeader() {
         >
           <ProfileWrapper>
             <div className="user-profile">
-              <img src={UserProfile} alt="user profile" />
+              <img src={user?.profileImg || UserProfile} alt="user profile" />
             </div>
           </ProfileWrapper>
           <UserNameWrapper>
-            <UserName>{userData.name}</UserName>
+            <UserName>{user?.name || '사용자'}</UserName>
             <ToggleBtn
               src={ToggleIcon}
               $isOpen={isUserOpen}
@@ -63,8 +66,9 @@ export default function AuthHeader() {
           {/* 유저 정보 설정 드롭다운 */}
           {isUserOpen && (
             <Dropdown width="26rem" left="0" top="7.2rem">
-              {/* <MenuItem onClick={() => Navigate('/profile')}>프로필 설정</MenuItem> */}
-              <MenuItem>프로필 설정</MenuItem>
+              <MenuItem onClick={() => setIsProfileModalOpen(true)}>
+                프로필 설정
+              </MenuItem>
               <MenuItem onClick={handleLogout}>로그아웃</MenuItem>
             </Dropdown>
           )}
@@ -109,6 +113,13 @@ export default function AuthHeader() {
           )}
         </NoticeSection>
       </HeaderContainer>
+
+      {/* 프로필 설정 모달 배치... */}
+      <ProfileSettings
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        currentUser={user}
+      />
       <MainContent>
         <Outlet />
       </MainContent>
@@ -166,7 +177,7 @@ const ToggleBtn = styled.img`
 const MenuItem = styled.div`
   padding: 0.8rem 0.8rem;
   margin: 0.4rem 0.4rem;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   font-weight: 300;
   color: #0f172a;
   cursor: pointer;
