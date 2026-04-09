@@ -31,6 +31,9 @@ export const uploadDocument = (formData) =>
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 
+// export const uploadDocument = (formData) =>
+//   api.post('/api/v1/documents/', formData);
+
 /** 문서 상세 */
 export const getDocument = (docId) =>
   api.get(`/api/v1/documents/${docId}/`);
