@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import useOutsideClick from '../../hooks/useOutsideClick';
@@ -6,30 +6,46 @@ import Dropdown from '../../components/Dropdown';
 import ToggleIcon from '../../assets/btn_toggle.svg';
 import PlusIcon from '../../assets/icon_plus.svg';
 import DocumentInfo from '../../components/DocumentInfo';
+import { getRecentDocuments } from '../../api/documents';
 
 function RecentDocument() {
   const navigate = useNavigate();
 
-  // 임시 데이터 (시안에 맞춰 date 대신 team 표시)
-  const documents = Array.from({ length: 12 }, (_, i) => ({
-    id: i,
-    name: '문서이름',
-    team: '팀 01',
-    date: '2026.03.30',
-  }));
+  // api 연결
+  const [documents, setDocuments] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
+  useEffect(() => {
+    const fetchRecent = async () => {
+      try {
+        const data = await getRecentDocuments();
+        setDocuments(data.data ?? []);
+      } catch (error) {
+        console.error('최근 문서 불러오기 실패:', error);
+        setDocuments([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchRecent();
+  }, []);
+
+  // 상태관리
+  // 필터, 소속, 순서 관리
   const [filterStatus, setFilterStatus] = useState('전체');
-  const [filterTeam, setFilterTeam] = useState('모든 문서'); // 팀 필터 상태 추가
+  const [filterTeam, setFilterTeam] = useState('모든 문서');
   const [sortOrder, setSortOrder] = useState('최신순');
 
+  // 필터, 소속, 순서 드롭다운 열림 여부 관리
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [isTeamOpen, setIsTeamOpen] = useState(false); // 팀 필터 열림 상태 추가
+  const [isTeamOpen, setIsTeamOpen] = useState(false);
   const [isSortOpen, setIsSortOpen] = useState(false);
 
+  // 문서 상세정보 모달 열림 여부
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState(null);
 
-  // 1. Ref를 각각 독립적으로 선언 (렌더링 에러 해결 핵심)
+  // 드롭다운 닫기(다른 곳 눌렀을 때)
   const filterRef = useRef(null);
   const teamRef = useRef(null);
   const sortRef = useRef(null);
@@ -41,9 +57,9 @@ function RecentDocument() {
   const handleDocClick = (doc) => {
     setSelectedDoc({
       ...doc,
-      owner: '류다형',
-      updateDate: '2026.03.31',
-      progress: 40,
+      owner: doc.owner ?? '알 수 없음',
+      updateDate: doc.updated_at ?? doc.date,
+      progress: doc.progress ?? 0,
     });
     setIsModalOpen(true);
   };
@@ -160,24 +176,28 @@ function RecentDocument() {
             <span className="name">새 문서</span>
           </DocInfo>
         </DocumentCard>
-
-        {documents.map((doc) => (
-          <DocumentCard key={doc.id} onClick={() => handleDocClick(doc)}>
-            <DocThumbnail />
-            <DocInfo>
-              <span className="name">{doc.name}</span>
-              <span className="date">{doc.team}</span>{' '}
-              {/* 시안대로 팀이름 표시 */}
-            </DocInfo>
-          </DocumentCard>
-        ))}
+        {isLoading && (
+          <span style={{ fontSize: '1.4rem', color: '#94a3b8' }}>
+            불러오는 중...
+          </span>
+        )}
+        {!isLoading &&
+          documents.map((doc) => (
+            <DocumentCard key={doc.id} onClick={() => handleDocClick(doc)}>
+              <DocThumbnail />
+              <DocInfo>
+                <span className="name">{doc.name ?? doc.title}</span>
+                <span className="date">{doc.team ?? doc.team_name}</span>
+              </DocInfo>
+            </DocumentCard>
+          ))}
 
         {/* 모달 데이터 예외처리 */}
         <DocumentInfo
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           docInfo={selectedDoc || {}}
-          onOpenDoc={() => navigate(`/editor/${selectedDoc?.id}`)}
+          onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
           onDownload={() => console.log('다운로드 실행')}
         />
       </DocumentGrid>
@@ -187,7 +207,7 @@ function RecentDocument() {
 
 export default RecentDocument;
 
-// --- 스타일 정의 (기존 대시보드 스타일 유지) ---
+// --- 스타일 정의 ---
 
 const DocListContainer = styled.div`
   display: flex;
@@ -206,7 +226,7 @@ const SectionHeader = styled.div`
   align-items: flex-end;
   margin-bottom: 1.5rem;
   width: 100%;
-  max-width: 100.2rem; /* 대시보드와 정렬 맞춤 */
+  max-width: 100.2rem;
   flex-wrap: wrap;
   gap: 1rem;
 `;
@@ -234,7 +254,7 @@ const FilterBtn = styled.div`
   justify-content: space-between;
   gap: 1.3rem;
   padding: 0.8rem 1rem;
-  background-color: #75849c4d; /* 주신 색상 유지 */
+  background-color: #75849c4d;
   border-radius: 0.5rem;
   cursor: pointer;
   font-size: 1.3rem;
@@ -254,10 +274,12 @@ const FilterItem = styled.div`
   padding: 1rem;
   font-size: 1.3rem;
   color: #0f172a;
-  text-align: center;
   cursor: pointer;
+  border-radius: 0.5rem;
+  transition: background-color 0.2s ease;
+  background-color: transparent;
   &:hover {
-    background-color: #f1f5f9;
+    background-color: rgba(117, 132, 156, 0.3);
   }
 `;
 
@@ -270,8 +292,8 @@ const DocumentGrid = styled.div`
   width: 100%;
   max-width: 100.2rem;
   height: 100%;
-  background: rgba(117, 132, 156, 0.03); /* 주신 배경색 유지 */
-  box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5); /* 주신 그림자 유지 */
+  background: rgba(117, 132, 156, 0.03);
+  box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
   border-radius: 0.5rem;
 
   &::-webkit-scrollbar {
@@ -295,7 +317,7 @@ const DocumentCard = styled.div`
 const DocThumbnail = styled.div`
   aspect-ratio: 3/4;
   background: rgba(117, 132, 156, 0.1);
-  box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5); /* 주신 그림자 유지 */
+  box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
   transition: transform 0.2s;
   &:hover {
     transform: translateY(-4px);
