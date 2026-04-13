@@ -53,7 +53,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
           <MenuItem onClick={() => navigate('/')}>
             <span>즐겨찾기</span>
           </MenuItem>
-          <MenuItem onClick={() => navigate('/trash')}>
+          <MenuItem onClick={() => navigate('/trashed')}>
             <span>휴지통</span>
           </MenuItem>
         </MenuSection>
