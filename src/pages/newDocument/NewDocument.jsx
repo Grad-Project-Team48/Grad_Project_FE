@@ -48,22 +48,24 @@ function NewDocument() {
     }
   };
 
+  // 업로드 핸들러
   const handleUpload = async () => {
     if (!selectedFile) return;
 
     try {
       setIsUploading(true);
 
-      // FormData 생성
       const formData = new FormData();
-
-      //title 필드
       formData.append('title', selectedFile.name.replace(/.pdf$/i, ''));
       formData.append('file', selectedFile);
 
       const response = await uploadDocument(formData);
-
-      setUploadedData(response.data);
+      
+      if (response) {
+        // 업로드 성공 시 알림 후 최근 문서 페이지로 이동
+        alert('문서 업로드가 완료되었습니다.');
+        navigate('/recent'); 
+      }
     } catch (error) {
       console.error('업로드 실패:', error);
       alert('업로드 중 오류가 발생했습니다. 다시 시도해주세요.');
@@ -71,9 +73,7 @@ function NewDocument() {
       setIsUploading(false);
     }
   };
-  const pages = uploadedData
-    ? Array.from({ length: uploadedData.page_count }, (_, i) => i + 1)
-    : [];
+
   return (
     <UploadContainer>
       <header>새 문서 업로드</header>
@@ -97,23 +97,7 @@ function NewDocument() {
           </div>
         </label>
       </UploadBox>
-      {/* 업로드 완료 시 나타나는 하단 페이지들 */}
-      {uploadedData && (
-        <PagePreviewSection>
-          <h3>미리보기({uploadedData.page_count}p)</h3>
-          <PageList>
-            {pages.map((page) => (
-              <PageItem
-                key={page}
-                onClick={() => navigate(`/viewer/${uploadedData.id}`)}
-              >
-                <div className="thumb-placeholder" />
-                <span>{page}</span>
-              </PageItem>
-            ))}
-          </PageList>
-        </PagePreviewSection>
-      )}
+      
       <ActionGroup>
         <CancelBtn onClick={() => navigate(-1)} disabled={isUploading}>
           취소
@@ -188,55 +172,6 @@ const UploadBox = styled.div`
   }
 `;
 
-const PagePreviewSection = styled.div`
-  margin-top: 2rem;
-  h3 {
-    font-size: 1.6rem;
-    font-weight: 300;
-    color: #0f172a;
-    margin-bottom: 1.5rem;
-  }
-`;
-
-const PageList = styled.div`
-  display: flex;
-  gap: 2rem;
-  overflow-x: auto;
-  padding: 1rem 0 2rem 0;
-  &::-webkit-scrollbar {
-    height: 8px;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
-  }
-`;
-
-const PageItem = styled.div`
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  cursor: pointer;
-
-  .thumb-placeholder {
-    width: 10rem;
-    aspect-ratio: 1 / 1.4;
-    background-color: #fff;
-    box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
-  }
-  span {
-    font-size: 1.2rem;
-    font-weight: 300;
-    color: #0f172a;
-  }
-  transition: transform 0.2s;
-
-  &:hover .thumb-placeholder {
-    transform: translateY(-4px);
-  }
-`;
 
 const FileName = styled.div`
   font-size: 1.6rem;

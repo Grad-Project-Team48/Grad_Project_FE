@@ -184,7 +184,9 @@ function RecentDocument() {
         {!isLoading &&
           documents.map((doc) => (
             <DocumentCard key={doc.id} onClick={() => handleDocClick(doc)}>
-              <DocThumbnail />
+              <DocThumbnail $imgUrl={doc.thumbnail_url}>
+                {!doc.thumbnail_url && <div className="no-image" />}
+              </DocThumbnail>
               <DocInfo>
                 <span className="name">{doc.name ?? doc.title}</span>
                 <span className="date">{doc.team ?? doc.team_name}</span>
@@ -317,10 +319,21 @@ const DocumentCard = styled.div`
 const DocThumbnail = styled.div`
   aspect-ratio: 3/4;
   background: rgba(117, 132, 156, 0.1);
+  background-image: ${(props) =>
+    props.$imgUrl ? `url(${props.$imgUrl})` : 'none'};
+  background-size: cover;
+  background-position: center;
+
   box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
   transition: transform 0.2s;
+
   &:hover {
     transform: translateY(-4px);
+  }
+
+  .no-image {
+    width: 100%;
+    height: 100%;
   }
 `;
 
