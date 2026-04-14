@@ -264,7 +264,7 @@ function Dashboard() {
               isOpen={isModalOpen}
               onClose={() => setIsModalOpen(false)}
               docInfo={selectedDoc ?? {}}
-              onOpenDoc={() => navigate(`/editor/${selectedDoc?.id}`)}
+              onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
               onDownload={() => console.log('다운로드 실행')}
             />
           </DocumentGrid>
