@@ -82,7 +82,7 @@ function DocumentViewer() {
   const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.1, 3.0)); // 최대 300%
   const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.1, 0.5)); // 최소 50%
   // 임시 페이지 배열 (실제 데이터가 오면 docData.total_pages 등으로 대체)
-  const totalPages = docData?.total_pages || 10;
+  const totalPages = docData?.total_pages;
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
 
   // 단축키

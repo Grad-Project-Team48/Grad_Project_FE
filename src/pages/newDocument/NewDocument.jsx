@@ -58,6 +58,10 @@ function NewDocument() {
       const formData = new FormData();
       formData.append('file', selectedFile);
 
+      //title 필드
+      formData.append('title', selectedFile.name.replace(/.pdf$/i, ''));
+      formData.append('file', selectedFile);
+
       const response = await uploadDocument(formData);
 
       setUploadedData(response.data);
@@ -69,7 +73,7 @@ function NewDocument() {
     }
   };
   const pages = uploadedData
-    ? Array.from({ length: uploadedData.total_pages }, (_, i) => i + 1)
+    ? Array.from({ length: uploadedData.pages_count }, (_, i) => i + 1)
     : [];
   return (
     <UploadContainer>
@@ -97,7 +101,7 @@ function NewDocument() {
       {/* 업로드 완료 시 나타나는 하단 페이지들 */}
       {uploadedData && (
         <PagePreviewSection>
-          <h3>미리보기({uploadedData.total_pages}p)</h3>
+          <h3>미리보기({uploadedData.pages_count}p)</h3>
           <PageList>
             {pages.map((page) => (
               <PageItem
