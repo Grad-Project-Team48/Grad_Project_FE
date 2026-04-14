@@ -193,8 +193,8 @@ function DocumentViewer() {
                       key={region.id}
                       $x={region.x * 100}
                       $y={region.y * 100}
-                      $w={region.w * 100}
-                      $h={region.h * 100}
+                      $w={region.width * 100}
+                      $h={region.height * 100}
                     >
                       <span className="pii-label">{region.label}</span>
                       <button
