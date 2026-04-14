@@ -1,4 +1,4 @@
-import React, { useState, useEffect , useRef} from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import { useParams, useNavigate } from 'react-router-dom';
 import DocHeader from './components/DocHeader';
@@ -19,7 +19,7 @@ function DocumentViewer() {
   const viewerRef = useRef(null);
 
   // --- 상태 관리 ---
-    const [docData, setDocData] = useState(null);
+  const [docData, setDocData] = useState(null);
 
   // 임시 데이터
   // const [docData, setDocData] = useState({
@@ -33,7 +33,7 @@ function DocumentViewer() {
   const [isSpacePressed, setIsSpacePressed] = useState(false); // 드래그 모드 상태
 
   // 테스트 위해 로딩 해제
-    const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   // --- 1. 문서 데이터 불러오기 ---
   useEffect(() => {
@@ -82,7 +82,7 @@ function DocumentViewer() {
   const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.1, 3.0)); // 최대 300%
   const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.1, 0.5)); // 최소 50%
   // 임시 페이지 배열 (실제 데이터가 오면 docData.total_pages 등으로 대체)
-  const totalPages = docData?.total_pages;
+  const totalPages = docData?.page_count;
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
 
   // 단축키
