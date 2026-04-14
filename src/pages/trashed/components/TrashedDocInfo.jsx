@@ -78,7 +78,8 @@ const ModalContent = styled.div`
     display: flex;
     gap: 4rem;
     align-items: stretch;
-    padding-bottom: 0.5rem;
+    padding-bottom: 1rem;
+    padding-top: 1rem;
   }
 
   .info-text {
@@ -86,7 +87,7 @@ const ModalContent = styled.div`
     flex-direction: column;
     justify-content: flex-end;
     flex: 1;
-    gap: 1rem;
+    gap: 0.3rem;
     color: #0f172a;
     font-size: 1.3rem;
     font-weight: 300;

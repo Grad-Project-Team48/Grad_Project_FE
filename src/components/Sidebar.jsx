@@ -9,7 +9,6 @@ import SidebarIcon from '../assets/icon_sidebar.svg';
 import PlusIcon from '../assets/icon_plus.svg';
 import ToggleIcon from '../assets/btn_toggle.svg';
 
-
 const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
   const navigate = useNavigate();
   const teamSectionRef = useRef(null);
@@ -65,7 +64,9 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
           <TeamHeader onClick={() => setIsTeamOpen(!isTeamOpen)}>
             <div className="team-info">
               <img src={TeamIcon} alt="team" className="team-profile" />
-              <span>{selectedTeam}의 팀스페이스</span>
+              <span>
+                {selectedTeam ? `${selectedTeam}의 팀스페이스` : '팀스페이스'}
+              </span>
             </div>
             <ToggleBtn
               src={ToggleIcon}
@@ -75,7 +76,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
             {isTeamOpen && (
               <Dropdown width="26rem" left="1.5rem" top="4.5rem">
                 {teams.map((team) => (
-                  <MenuItem
+                  <DropdownItem
                     key={team.id}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -83,9 +84,9 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
                     }}
                   >
                     <span>{team.name}</span>
-                  </MenuItem>
+                  </DropdownItem>
                 ))}
-                <MenuItem onClick={() => navigate('/create-team')}>
+                <DropdownItem onClick={() => navigate('/create-team')}>
                   <img
                     src={PlusIcon}
                     alt="+"
@@ -94,7 +95,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
                   <span style={{ textAlign: 'left', flex: 'none' }}>
                     새로 만들기
                   </span>
-                </MenuItem>
+                </DropdownItem>
               </Dropdown>
             )}
           </TeamHeader>
@@ -192,24 +193,24 @@ const MenuSection = styled.nav`
 const MenuItem = styled.div`
   display: flex;
   align-items: center;
-  justify-content: space-between; /* 양 끝 정렬 유지 */
+  justify-content: space-between;
   padding: 1rem;
   margin: 0.2rem;
   font-size: 1.6rem;
   color: #0f172a;
   cursor: pointer;
-  border-radius: 0.6rem;
+  border-radius: 0.5rem;
   transition: all 0.2s ease;
 
   img {
     width: 1.6rem;
     height: auto;
-    flex-shrink: 0; /* 아이콘 크기 고정 */
+    flex-shrink: 0;
   }
 
   span {
-    flex: 1; /* 남는 공간을 다 차지함 */
-    text-align: right; /* 글자를 오른쪽으로 밀어냄 */
+    flex: 1;
+    text-align: right;
   }
 
   &:hover {
@@ -226,7 +227,35 @@ const Divider = styled.div`
   width: 100%;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
 `;
+const DropdownItem = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  margin: 0.2rem;
+  font-size: 1.6rem;
+  color: #0f172a;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  transition: all 0.2s ease;
+  margin: 0.5rem 0.5rem;
 
+  img {
+    width: 1.6rem;
+    height: auto;
+    flex-shrink: 0;
+  }
+
+  span {
+    flex: 1;
+    text-align: right;
+  }
+
+  &:hover {
+    background-color: rgba(26, 97, 196, 0.3);
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
+  }
+`;
 const TeamSection = styled.div`
   position: relative;
   .team-info {

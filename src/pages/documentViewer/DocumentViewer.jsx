@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect , useRef} from 'react';
 import styled from 'styled-components';
 import { useParams, useNavigate } from 'react-router-dom';
 import DocHeader from './components/DocHeader';
+import IconMagnifier from '../../assets/icon_magnifier.svg';
+import IconMinimizer from '../../assets/icon_minimizer.svg';
+import { useDocShortcuts } from '../../hooks/useDocShortcuts';
+import { useDocPanning } from '../../hooks/useDocPanning';
 import {
   getDocument,
   updateDocument,
@@ -12,26 +16,30 @@ import {
 function DocumentViewer() {
   const { id } = useParams(); // URL/:id
   const navigate = useNavigate();
+  const viewerRef = useRef(null);
 
   // --- 상태 관리 ---
-  //   const [docData, setDocData] = useState(null);
-  // 임시 변경
-  const [docData, setDocData] = useState({
-    title: '불러오는 중...',
-    is_favorite: false,
-    total_pages: 10,
-  });
+    const [docData, setDocData] = useState(null);
+
+  // 임시 데이터
+  // const [docData, setDocData] = useState({
+  //   title: '불러오는 중... ',
+  //   total_pages: 10,
+  // });
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
+  const [scale, setScale] = useState(1.0); // 페이지 확대/축소
+  const [isSpacePressed, setIsSpacePressed] = useState(false); // 드래그 모드 상태
 
   // 테스트 위해 로딩 해제
-  //   const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true);
 
   // --- 1. 문서 데이터 불러오기 ---
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // setLoading(true); // 로딩 화면 해제
+        setLoading(true); // 로딩 화면 해제
         const response = await getDocument(id);
         if (response.data) {
           setDocData(response.data);
@@ -71,10 +79,23 @@ function DocumentViewer() {
     }
   };
 
+  const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.1, 3.0)); // 최대 300%
+  const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.1, 0.5)); // 최소 50%
   // 임시 페이지 배열 (실제 데이터가 오면 docData.total_pages 등으로 대체)
   const totalPages = docData?.total_pages || 10;
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
 
+  // 단축키
+  useDocShortcuts({
+    onZoomIn: handleZoomIn,
+    onZoomOut: handleZoomOut,
+    onPrevPage: () => setCurrentPage((prev) => Math.max(prev - 1, 1)),
+    onNextPage: () => setCurrentPage((prev) => Math.min(prev + 1, totalPages)),
+    onSpaceDown: () => setIsSpacePressed(true),
+    onSpaceUp: () => setIsSpacePressed(false),
+  });
+
+  const panEvents = useDocPanning(viewerRef, isSpacePressed);
   //   if (loading) return <LoadingScreen>데이터를 불러오는 중...</LoadingScreen>; // 로딩 해제
 
   return (
@@ -104,21 +125,38 @@ function DocumentViewer() {
           ))}
         </Sidebar>
 
-        <ViewerContent>
-          <DocumentWrapper>
+        <ViewerContent
+          ref={viewerRef}
+          $isPanning={isSpacePressed}
+          {...panEvents}
+        >
+          <DocumentWrapper $scale={scale}>
             <PageCanvas>
-              {/* 실제 문서는 docData.file_url 등을 활용하여 렌더링 */}
               <div className="canvas-info">
+                {/* <img src={docData.file_url} */}
                 <h2>{docData?.title}</h2>
-                <p>
-                  {currentPage} / {totalPages} Page
-                </p>
               </div>
             </PageCanvas>
+          </DocumentWrapper>
+
+          {/* 하단 컨트롤바 */}
+          <ControlBar>
+            <ZoomSection>
+              <IconBtn onClick={handleZoomOut}>
+                <img src={IconMinimizer} alt="축소" />
+              </IconBtn>
+              <ZoomText>{Math.round(scale * 100)}%</ZoomText>
+              <IconBtn onClick={handleZoomIn}>
+                <img src={IconMagnifier} alt="확대" />
+              </IconBtn>
+            </ZoomSection>
+
+            <Divider />
+
             <PageIndicator>
               {currentPage} / {totalPages}
             </PageIndicator>
-          </DocumentWrapper>
+          </ControlBar>
         </ViewerContent>
 
         <RightToolbar />
@@ -129,14 +167,19 @@ function DocumentViewer() {
 
 export default DocumentViewer;
 
-// --- Styles ---
-
+// --- 스타일 정의 ---
 const ViewerContainer = styled.div`
   display: flex;
   flex-direction: column;
   width: 100vw;
   height: 100vh;
   background-color: #fff;
+  overflow: hidden;
+`;
+
+const MainBody = styled.div`
+  display: flex;
+  flex: 1;
   overflow: hidden;
 `;
 
@@ -152,14 +195,8 @@ const LoadingScreen = styled.div`
   font-weight: 300;
 `;
 
-const MainBody = styled.div`
-  display: flex;
-  flex: 1;
-  overflow: hidden;
-`;
-
 const Sidebar = styled.aside`
-  width: ${(props) => (props.$isOpen ? '18rem' : '0')};
+  width: ${(props) => (props.$isOpen ? '20rem' : '0')};
   background: rgba(47, 61, 85, 0.6);
   box-shadow: 5px 0 10px 0 rgba(0, 0, 0, 0.25);
   transition: width 0.3s ease;
@@ -169,6 +206,7 @@ const Sidebar = styled.aside`
   align-items: center;
   padding: ${(props) => (props.$isOpen ? '2rem 0' : '0')};
   gap: 2rem;
+
   &::-webkit-scrollbar {
     background: #75849c;
     width: 1rem;
@@ -185,7 +223,7 @@ const ThumbnailWrapper = styled.div`
   .thumb-box {
     width: 12rem;
     aspect-ratio: 1/1.4;
-    background: #334155;
+    background: #fff;
     margin-bottom: 0.5rem;
     border: 2px solid
       ${(props) => (props.$isCurrent ? '#3b82f6' : 'transparent')};
@@ -199,40 +237,107 @@ const ThumbnailWrapper = styled.div`
 
 const ViewerContent = styled.main`
   flex: 1;
-  background-color: #475569;
+  background-color: rgba(47, 61, 85, 0.6);
   display: flex;
   justify-content: center;
-  padding: 3rem;
-  overflow-y: auto;
+  align-items: flex-start;
+  padding: 8rem 5rem;
+  overflow: auto;
+  position: relative;
+
+  cursor: ${(props) => (props.$isPanning ? 'grab' : 'default')};
+  &:active {
+    cursor: ${(props) => (props.$isPanning ? 'grabbing' : 'default')};
+  }
+
+  &::-webkit-scrollbar {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #2f3d55;
+    border-radius: 1rem;
+    border: 3px solid #75849c;
+  }
 `;
 
 const DocumentWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2rem;
+  /* width: 90rem;
+  height: 90rem; */
+  background-color: rgba(47, 61, 85, 0.6);
+  transform: scale(${(props) => props.$scale});
+  transform-origin: top center;
+  transition: transform 0.2s ease-out;
 `;
 
 const PageCanvas = styled.div`
   width: 70rem;
   aspect-ratio: 1 / 1.414;
-  background-color: white;
+  background-color: #fff;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
   .canvas-info {
     text-align: center;
-    color: #334155;
+    color: #0f172a;
   }
 `;
 
-const PageIndicator = styled.div`
-  background: rgba(15, 23, 42, 0.9);
-  color: #fff;
-  padding: 0.7rem 2rem;
-  border-radius: 2rem;
+const ControlBar = styled.div`
+  position: fixed;
+  bottom: 3rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.8rem 2rem;
+  z-index: 100;
+`;
+
+const ZoomSection = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+`;
+
+const ZoomText = styled.span`
+  color: #0f172a;
   font-size: 1.4rem;
+  min-width: 5rem;
+  text-align: center;
+  font-weight: 500;
+`;
+
+const Divider = styled.div`
+  width: 0.1rem;
+  height: 2rem;
+  background-color: #cbd5e1;
+`;
+
+const PageIndicator = styled.div`
+  color: #0f172a;
+  font-size: 1.4rem;
+  font-weight: 300;
+  min-width: 6rem;
+  text-align: center;
+`;
+
+const IconBtn = styled.button`
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 0.4rem;
+  transition: all 0.2s;
+  &:hover {
+    background: rgba(0, 0, 0, 0.05);
+  }
+  img {
+    width: 1.5rem;
+  }
 `;
 
 const RightToolbar = styled.div`

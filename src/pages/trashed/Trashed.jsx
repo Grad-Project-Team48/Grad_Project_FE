@@ -19,60 +19,57 @@ function Trashed() {
   const modalRef = useRef(null);
   useOutsideClick(modalRef, () => setIsModalOpen(false));
 
-//   휴지통 목록 불러오기 api
-    const fetchTrashed = useCallback(async () => {
-      setIsLoading(true);
-      try {
-        const data = await getTrash();
-        const result = response?.data || response;
-        setDocuments(Array.isArray(result) ? result : []);
-      } catch (error) {
-        console.error('데이터를 불러오는데 실패했습니다.', error);
-        setDocuments([]);
-      } finally {
-        setIsLoading(false);
-      }
-    }, []);
-    
+  //   휴지통 목록 불러오기 api
+  const fetchTrashed = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const data = await getTrash();
+      const result = response?.data || response;
+      setDocuments(Array.isArray(result) ? result : []);
+    } catch (error) {
+      console.error('데이터를 불러오는데 실패했습니다.', error);
+      setDocuments([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
-//   const fetchTrashed = useCallback(async () => {
-//     setIsLoading(true);
-//     try {
-//       // API 호출 대신 임시 데이터를 넣습니다.
-//       const mockData = [
-//         {
-//           id: 1,
-//           name: '개인정보 처리 방침_v1.pdf',
-//           title: '이건 타이틀 필드',
-//           deleted_at: '2026-04-10T10:00:00Z', // 약 3일 전 삭제 (D-27 예상)
-//           team: '법무팀',
-//           owner: '김철수',
-//         },
-//         {
-//           id: 2,
-//           name: '프로젝트 기획서 최종.docx',
-//           deleted_at: '2026-03-20T15:30:00Z', // 약 24일 전 삭제 (D-6 예상)
-//           team: '기획 1팀',
-//           owner: '이영희',
-//         },
-//         {
-//           id: 3,
-//           name: '테스트용 문서',
-//           deleted_at: new Date().toISOString(), // 방금 삭제 (D-30 예상)
-//           team: '개발팀',
-//           owner: '나',
-//         },
-//       ];
-    //   setTimeout(() => {
-    //     setDocuments(mockData);
-    //     setIsLoading(false);
-    //   }, 500); // 실제 로딩 느낌을 주려고 0.5초 딜레이 추가
-    // } catch (error) {
-    //   console.error('데이터 로드 실패:', error);
-    //   setIsLoading(false);
-    // }
-//   }, []);
-
+  // const fetchTrashed = useCallback(async () => {
+  //   setIsLoading(true);
+  //   try {
+  //     // API 호출 대신 임시 데이터를 넣습니다.
+  //     const mockData = [
+  //       {
+  //         id: 1,
+  //         name: '개인정보 처리 방침.pdf',
+  //         deleted_at: '2026-04-10T10:00:00Z',
+  //         team: '팀 001',
+  //         owner: '김경원',
+  //       },
+  //       {
+  //         id: 2,
+  //         name: '테스트용 문서 000000001',
+  //         deleted_at: '2026-03-20T15:30:00Z',
+  //         team: '팀 002',
+  //         owner: '이창현',
+  //       },
+  //       {
+  //         id: 3,
+  //         name: '테스트용 문서',
+  //         deleted_at: new Date().toISOString(),
+  //         team: '팀 001',
+  //         owner: '유다형',
+  //       },
+  //     ];
+  //     setTimeout(() => {
+  //       setDocuments(mockData);
+  //       setIsLoading(false);
+  //     }, 500); // 실제 로딩 느낌을 주려고 0.5초 딜레이 추가
+  //   } catch (error) {
+  //     console.error('데이터 로드 실패:', error);
+  //     setIsLoading(false);
+  //   }
+  // }, []);
 
   // useeffect 에서 따로 빼놔야 복구시키고 목록갱신할수있음
   useEffect(() => {
