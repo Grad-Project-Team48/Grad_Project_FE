@@ -96,7 +96,7 @@ function DocumentViewer() {
   });
 
   const panEvents = useDocPanning(viewerRef, isSpacePressed);
-  //   if (loading) return <LoadingScreen>데이터를 불러오는 중...</LoadingScreen>; // 로딩 해제
+    if (loading) return <LoadingScreen>데이터를 불러오는 중...</LoadingScreen>; // 로딩 해제
 
   return (
     <ViewerContainer>
@@ -114,14 +114,17 @@ function DocumentViewer() {
         <Sidebar $isOpen={isSidebarOpen}>
           {pages.map((page) => (
             <ThumbnailWrapper
-              key={page}
-              $isCurrent={currentPage === page}
-              onClick={() => setCurrentPage(page)}
-            >
-              <div className="thumb-box" />
-              <div className="page-num">{page}</div>
-              {/* 북마크 로직이 아래에 추가 */}
-            </ThumbnailWrapper>
+                key={page}
+                $isCurrent={currentPage === page}
+                onClick={() => setCurrentPage(page)}
+              >
+                <div className="thumb-box">
+                  {docData?.pages && docData.pages[page - 1]?.thumbnail_url && (
+                    <img src={docData.pages[page - 1].thumbnail_url} alt={`page-${page}`} />
+                  )}
+                </div>
+                <div className="page-num">{page}</div>
+              </ThumbnailWrapper>
           ))}
         </Sidebar>
 
@@ -132,10 +135,22 @@ function DocumentViewer() {
         >
           <DocumentWrapper $scale={scale}>
             <PageCanvas>
-              <div className="canvas-info">
-                {/* <img src={docData.file_url} */}
-                <h2>{docData?.title}</h2>
-              </div>
+              {docData?.file_url ? (
+                <img
+                  src={docData.file_url}
+                  alt="document-content"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                  }}
+                />
+              ) : (
+                <div className="canvas-info">
+                  <h2>{docData?.title}</h2>
+                  <p>이미지를 불러오는 중입니다.</p>
+                </div>
+              )}
             </PageCanvas>
           </DocumentWrapper>
 
