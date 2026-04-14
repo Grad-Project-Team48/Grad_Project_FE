@@ -56,7 +56,6 @@ function NewDocument() {
 
       // FormData 생성
       const formData = new FormData();
-      formData.append('file', selectedFile);
 
       //title 필드
       formData.append('title', selectedFile.name.replace(/.pdf$/i, ''));
