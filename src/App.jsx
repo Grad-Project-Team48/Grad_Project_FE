@@ -53,15 +53,14 @@ function AppContent() {
           <Route path='/trashed' element={< Trashed/>}/>
         </Route>
 
-        <Route path="/viewer/:id" element={<DocumentViewer />} />
-        {/* <Route
+        <Route
           path="/viewer/:id"
           element={
             <ProtectedRoute isLoggedIn={isLoggedIn}>
               <DocumentViewer />
             </ProtectedRoute>
           }
-        /> */}
+        />
         <Route
           path="*"
           element={<Navigate to={isLoggedIn ? '/recent' : '/'} replace />}
