@@ -36,12 +36,15 @@ function DocumentViewer() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isSpacePressed, setIsSpacePressed] = useState(false); // 드래그 모드 상태
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // --- 1. 문서 데이터 불러오기 ---
+  // 문서 데이터 불러오기
   useEffect(() => {
     const initViewer = async () => {
       try {
         setLoading(true);
+        setError(null);
+
         const [docRes, jobsRes] = await Promise.all([
           getDocument(id),
           getDetectionJobs(id),
@@ -49,7 +52,6 @@ function DocumentViewer() {
 
         if (docRes.data) setDocData(docRes.data);
         if (jobsRes.data && jobsRes.data.length > 0) {
-          // 가장 최근 Job ID 저장
           setActiveJobId(jobsRes.data[0].id);
         }
       } catch (error) {
@@ -189,10 +191,10 @@ function DocumentViewer() {
                   piiRegions.map((region) => (
                     <PiiBox
                       key={region.id}
-                      $x={(region.x / currentPageObj.width) * 100}
-                      $y={(region.y / currentPageObj.height) * 100}
-                      $w={(region.w / currentPageObj.width) * 100}
-                      $h={(region.h / currentPageObj.height) * 100}
+                      $x={region.x * 100}
+                      $y={region.y * 100}
+                      $w={region.w * 100}
+                      $h={region.h * 100}
                     >
                       <span className="pii-label">{region.label}</span>
                       <button
@@ -329,6 +331,7 @@ const DocumentWrapper = styled.div`
 `;
 
 const PageCanvas = styled.div`
+  position: relative;
   width: 70rem;
   aspect-ratio: 1 / ${(props) => props.$ratio};
   background-color: #fff;
@@ -338,6 +341,10 @@ const PageCanvas = styled.div`
   justify-content: center;
   img {
     pointer-events: none;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 `;
 
@@ -359,7 +366,7 @@ const PiiBox = styled.div.attrs((props) => ({
   },
 }))`
   position: absolute;
-  border: 2px solid #ef4444;
+  border: 2px solid #ff0000;
   background: rgba(239, 68, 68, 0.15);
   pointer-events: auto;
   transition: background 0.2s;

@@ -84,8 +84,8 @@ function DocHeader({
 
             {isMenuOpen && (
               <Dropdown width="16rem" left="0" top="3.5rem">
-                <DropDownItem onClick={() => navigate('/dashboard')}>
-                  대시보드로 이동
+                <DropDownItem onClick={() => navigate(-1)}>
+                  뒤로가기
                 </DropDownItem>
                 <DropDownItem onClick={onFavorite}>
                   {isFavorite ? '즐겨찾기 해제' : '즐겨찾기 등록'}
