@@ -1,27 +1,30 @@
-import { configureStore, createSlice } from '@reduxjs/toolkit';
+import { configureStore, combineReducers } from '@reduxjs/toolkit';
+import { persistStore, persistReducer } from 'redux-persist';
+import authReducer from '../slices/authSlice';
 
-// 1. 데이터 슬라이스(작은 보관함 단위) 만들기
-const authSlice = createSlice({
-  name: 'auth',
-  initialState: { isLoggedIn: false, user: null },
-  reducers: {
-    login: (state, action) => {
-      state.isLoggedIn = true;
-      state.user = action.payload;
-    },
-    logout: (state) => {
-      state.isLoggedIn = false;
-      state.user = null;
-    },
-  },
+const storage = {
+  getItem: (key) => Promise.resolve(localStorage.getItem(key)),
+  setItem: (key, value) => Promise.resolve(localStorage.setItem(key, value)),
+  removeItem: (key) => Promise.resolve(localStorage.removeItem(key)),
+};
+
+const rootReducer = combineReducers({
+  auth: authReducer,
 });
 
-// 2. 전체 Store에 합치기
+const persistConfig = {
+  key: 'root',
+  storage,
+  whitelist: ['auth'],
+};
+
+const persistedReducer = persistReducer(persistConfig, rootReducer);
+
 const store = configureStore({
-  reducer: {
-    auth: authSlice.reducer,
-  },
+  reducer: persistedReducer,
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({ serializableCheck: false }),
 });
 
-export const { login, logout } = authSlice.actions;
+export const persistor = persistStore(store);
 export default store;

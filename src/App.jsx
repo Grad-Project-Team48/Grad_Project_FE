@@ -1,8 +1,7 @@
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
-import { Provider, useSelector } from 'react-redux';
-import store from './redux/store/store';
+import { useSelector } from 'react-redux';
 import GlobalStyle from './styles/GlobalStyles';
-import Login from './pages/login/login';
+import Login from './pages/login/Login';
 import Signup from './pages/signup/Signup';
 import Landing from './pages/mainPage/Landing';
 import MainLayout from './components/layout/MainLayout';
@@ -48,9 +47,9 @@ function AppContent() {
           }
         >
           <Route path="/recent" element={<RecentDocument />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard/:teamId" element={<Dashboard />} />
           <Route path="/new-document" element={<NewDocument />} />
-          <Route path='/trashed' element={< Trashed/>}/>
+          <Route path="/trashed" element={<Trashed />} />
         </Route>
 
         <Route
@@ -71,11 +70,7 @@ function AppContent() {
 }
 
 function App() {
-  return (
-    <Provider store={store}>
-      <AppContent />
-    </Provider>
-  );
+  return <AppContent />;
 }
 
 export default App;
