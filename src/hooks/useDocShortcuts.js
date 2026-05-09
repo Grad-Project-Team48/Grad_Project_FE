@@ -23,29 +23,29 @@ export const useDocShortcuts = ({
       }
 
       // 페이지 이동
-      if (e.key ==='ArrowRight' || e.key ==='ArrowDown') onNextPage();
-      if (e.key ==='ArrowLeft' || e.key ==='ArrowUp') onPrevPage();
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') onNextPage();
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') onPrevPage();
 
       // 드래그 활성화
       if (e.code === 'Space' && !e.repeat) {
         if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
-            e.preventDefault();
-            onSpaceDown();
+          e.preventDefault();
+          onSpaceDown();
         }
       }
     };
     const handleKeyUp = (e) => {
-        if (e.code === 'Space') {
-            onSpaceUp();
-        }
+      if (e.code === 'Space') {
+        onSpaceUp();
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
 
     return () => {
-        window.removeEventListener('keydown', handleKeyDown);
-        window.removeEventListener('keyup', handleKeyUp);
-    }
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
   }, [onZoomIn, onZoomOut, onPrevPage, onNextPage, onSpaceDown, onSpaceUp]);
 };
