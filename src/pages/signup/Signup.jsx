@@ -90,6 +90,7 @@ function SignUp() {
     setIsEmailAvailable(false);
   };
 
+
   const handleNameChange = (e) => {
     setNameValue(e.target.value);
     setNameError('');
@@ -484,7 +485,7 @@ const Form = styled.form`
 const InputGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.8rem; /* 인풋들 사이의 간격 */
+  gap: 0.8rem;
 `;
 
 const Section = styled.div`
@@ -521,6 +522,7 @@ const DomainInputWrapper = styled.div`
   overflow: hidden;
   font-size: 1.5rem;
   font-weight: 300;
+  padding-left: 0.5rem;
 `;
 
 const Input = styled.input`
@@ -531,7 +533,7 @@ const Input = styled.input`
   font-family: 'GMarket Sans';
   font-size: 1.5rem;
   font-weight: 300;
-  padding-top: 2px; /* 베이스라인 교정 */
+  padding-top: 2px;
   &::placeholder {
     color: #94a3b8;
   }
@@ -574,7 +576,7 @@ const SelectWrapper = styled.div`
     padding: 0 10px;
     font-family: 'GMarket Sans';
     font-size: 1.5rem;
-    color: #94a3b8;
+    color: #0f172a;
     font-weight: 300;
     background: transparent;
 
@@ -582,6 +584,7 @@ const SelectWrapper = styled.div`
     -webkit-appearance: none; /* 크롬, 사파리 */
     -moz-appearance: none; /* 파이어폭스 */
     appearance: none; /* 표준 */
+
   }
 `;
 
