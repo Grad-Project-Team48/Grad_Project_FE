@@ -1,14 +1,21 @@
 import React, { useRef, useState, useEffect } from 'react';
 import styled, { keyframes, css } from 'styled-components';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import useOutsideClick from '../../hooks/useOutsideClick';
 import Dropdown from '../../components/Dropdown';
 import DocumentInfo from '../../components/DocumentInfo';
-import { getDashboardStats, getDocuments } from '../../api/documents';
 import ToggleIcon from '../../assets/btn_toggle.svg';
 import PlusIcon from '../../assets/icon_plus.svg';
+import {
+  getDashboardStats,
+  getDocuments,
+  deleteDocument,
+  updateDocument,
+  getDocumentDownloadUrl,
+} from '../../api/documents';
 
 function Dashboard() {
+  const { teamId } = useParams();
   const navigate = useNavigate();
 
   // ── 상태 ──────────────────────────────────────────────────────
@@ -16,7 +23,7 @@ function Dashboard() {
   const [documents, setDocuments] = useState([]);
   const [isStatsLoading, setIsStatsLoading] = useState(true);
   const [isDocsLoading, setIsDocsLoading] = useState(true);
-
+                                                                                                                                                                                                                                                                                                                                                                                                                                              
   const [filterStatus, setFilterStatus] = useState('전체');
   const [sortOrder, setSortOrder] = useState('최신순');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -92,6 +99,48 @@ function Dashboard() {
   const handleDocClick = (doc) => {
     setSelectedDoc(doc);
     setIsModalOpen(true);
+  };
+
+  const handleRename = (docId, newTitle) => {
+    setDocuments((prev) =>
+      prev.map((d) => (d.id === docId ? { ...d, title: newTitle } : d)),
+    );
+    setSelectedDoc((prev) => ({ ...prev, title: newTitle }));
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm('문서를 휴지통으로 이동하시겠습니까?')) return;
+    try {
+      await deleteDocument(selectedDoc.id);
+      setDocuments((prev) => prev.filter((d) => d.id !== selectedDoc.id));
+      setIsModalOpen(false);
+    } catch (err) {
+      alert('삭제에 실패했습니다.');
+    }
+  };
+
+  const handleFavorite = async () => {
+    try {
+      const newStatus = !selectedDoc.is_favorite;
+      await updateDocument(selectedDoc.id, { is_favorite: newStatus });
+      setSelectedDoc({ ...selectedDoc, is_favorite: newStatus });
+      setDocuments((prev) =>
+        prev.map((d) =>
+          d.id === selectedDoc.id ? { ...d, is_favorite: newStatus } : d,
+        ),
+      );
+    } catch (err) {
+      alert('즐겨찾기 변경에 실패했습니다.');
+    }
+  };
+
+  const handleDownload = async () => {
+    try {
+      const res = await getDocumentDownloadUrl(selectedDoc.id);
+      window.open(res.data.url, '_blank');
+    } catch (err) {
+      alert('다운로드에 실패했습니다.');
+    }
   };
 
   // ── 통계 값 안전하게 추출 ──────────────────────────────────────
@@ -265,7 +314,11 @@ function Dashboard() {
               onClose={() => setIsModalOpen(false)}
               docInfo={selectedDoc ?? {}}
               onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
-              onDownload={() => console.log('다운로드 실행')}
+              onDownload={handleDownload}
+              onDelete={handleDelete}
+              onFavorite={handleFavorite}
+              onRename={handleRename}
+              onAssignReviewer={() => console.log('검수자 배정')}
             />
           </DocumentGrid>
         </DocumentBody>

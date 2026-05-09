@@ -6,7 +6,12 @@ import Dropdown from '../../components/Dropdown';
 import ToggleIcon from '../../assets/btn_toggle.svg';
 import PlusIcon from '../../assets/icon_plus.svg';
 import DocumentInfo from '../../components/DocumentInfo';
-import { getRecentDocuments } from '../../api/documents';
+import {
+  getRecentDocuments,
+  deleteDocument,
+  updateDocument,
+  getDocumentDownloadUrl,
+} from '../../api/documents';
 
 function RecentDocument() {
   const navigate = useNavigate();
@@ -64,6 +69,47 @@ function RecentDocument() {
     setIsModalOpen(true);
   };
 
+  const handleRename = (docId, newTitle) => {
+    setDocuments((prev) =>
+      prev.map((d) => (d.id === docId ? { ...d, title: newTitle } : d)),
+    );
+    setSelectedDoc((prev) => ({ ...prev, title: newTitle }));
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm('문서를 휴지통으로 이동하시겠습니까?')) return;
+    try {
+      await deleteDocument(selectedDoc.id);
+      setDocuments((prev) => prev.filter((d) => d.id !== selectedDoc.id));
+      setIsModalOpen(false);
+    } catch (err) {
+      alert('삭제에 실패했습니다.');
+    }
+  };
+
+  const handleFavorite = async () => {
+    try {
+      const newStatus = !selectedDoc.is_favorite;
+      await updateDocument(selectedDoc.id, { is_favorite: newStatus });
+      setSelectedDoc({ ...selectedDoc, is_favorite: newStatus });
+      setDocuments((prev) =>
+        prev.map((d) =>
+          d.id === selectedDoc.id ? { ...d, is_favorite: newStatus } : d,
+        ),
+      );
+    } catch (err) {
+      alert('즐겨찾기 변경에 실패했습니다.');
+    }
+  };
+
+  const handleDownload = async () => {
+    try {
+      const res = await getDocumentDownloadUrl(selectedDoc.id);
+      window.open(res.data.url, '_blank');
+    } catch (err) {
+      alert('다운로드에 실패했습니다.');
+    }
+  };
   return (
     <DocListContainer>
       <SectionHeader>
@@ -193,16 +239,20 @@ function RecentDocument() {
               </DocInfo>
             </DocumentCard>
           ))}
-
-        {/* 모달 데이터 예외처리 */}
-        <DocumentInfo
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          docInfo={selectedDoc || {}}
-          onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
-          onDownload={() => console.log('다운로드 실행')}
-        />
       </DocumentGrid>
+      {/* 모달 데이터 예외처리 */}
+      <DocumentInfo
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        docInfo={selectedDoc || {}}
+        onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
+        onDownload={handleDownload}
+        onDelete={handleDelete}
+        onFavorite={handleFavorite}
+        onRename={handleRename}
+        onAssignReviewer={() => console.log('검수자 배정')}
+        
+      />
     </DocListContainer>
   );
 }

@@ -584,7 +584,6 @@ const SelectWrapper = styled.div`
     -webkit-appearance: none; /* 크롬, 사파리 */
     -moz-appearance: none; /* 파이어폭스 */
     appearance: none; /* 표준 */
-
   }
 `;
 
