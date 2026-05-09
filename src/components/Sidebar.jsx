@@ -8,26 +8,40 @@ import SearchIcon from '../assets/icon_search.svg';
 import SidebarIcon from '../assets/icon_sidebar.svg';
 import PlusIcon from '../assets/icon_plus.svg';
 import ToggleIcon from '../assets/btn_toggle.svg';
+import TeamSpaceModal from './TeamSpaceModal';
+
+// 임시 팀 데이터
+const MOCK_TEAMS = [
+  { id: 'personal', name: '나의 워크스페이스' },
+  { id: '1', name: '팀 01' },
+  { id: '2', name: '팀 02' },
+];
 
 const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
   const navigate = useNavigate();
   const teamSectionRef = useRef(null);
 
-  const [selectedTeam, setSelectedTeam] = useState('팀 01');
+  const [selectedTeam, setSelectedTeam] = useState(MOCK_TEAMS[0]);
   const [isTeamOpen, setIsTeamOpen] = useState(false);
+  const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
+
+  // 팀스페이스 생성 / 가입 로직 추가
+  const handleCreateTeam = (name) => {
+    console.log(`${name}의 팀스페이스 생성`);
+    // 팀스페이스 생성 api 추가
+  };
+
+  // const handleJoinTeam = (code) => {
+  //   console.log(`${code} 코드로 가입`);
+  //   // 팀스페이스 가입 api 추가
+  // };
 
   useOutsideClick(teamSectionRef, () => setIsTeamOpen(false));
 
-  // 임시 팀 데이터
-  const teams = [
-    { id: 1, name: '팀 01' },
-    { id: 2, name: '팀 02' },
-    { id: 3, name: '팀 03' },
-  ];
-
-  const handleTeamClick = (teamName) => {
-    setSelectedTeam(teamName);
+  const handleTeamClick = (team) => {
+    setSelectedTeam(team);
     setIsTeamOpen(false);
+    navigate(`/dashboard/${team.id}`);
   };
 
   return (
@@ -65,7 +79,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
             <div className="team-info">
               <img src={TeamIcon} alt="team" className="team-profile" />
               <span>
-                {selectedTeam ? `${selectedTeam}의 팀스페이스` : '팀스페이스'}
+                {selectedTeam ? selectedTeam.name : '팀스페이스'}
               </span>
             </div>
             <ToggleBtn
@@ -75,18 +89,24 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
             />
             {isTeamOpen && (
               <Dropdown width="26rem" left="1.5rem" top="4.5rem">
-                {teams.map((team) => (
+                {MOCK_TEAMS.map((team) => (
                   <DropdownItem
                     key={team.id}
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleTeamClick(team.name);
+                      handleTeamClick(team);
                     }}
                   >
                     <span>{team.name}</span>
                   </DropdownItem>
                 ))}
-                <DropdownItem onClick={() => navigate('/create-team')}>
+                <DropdownItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsTeamModalOpen(true);
+                    setIsTeamOpen(false);
+                  }}
+                >
                   <img
                     src={PlusIcon}
                     alt="+"
@@ -99,7 +119,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
               </Dropdown>
             )}
           </TeamHeader>
-          <TeamMenuItem onClick={() => navigate('/dashboard')}>
+          <TeamMenuItem onClick={() => navigate(`/dashboard/${selectedTeam.id}`)}>
             대시보드
           </TeamMenuItem>
           <TeamMenuItem>관리</TeamMenuItem>
@@ -111,6 +131,12 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
           <img src={SidebarIcon} alt="sidebar" />
         </BookmarkBtn>
       </SidebarContainer>
+      <TeamSpaceModal
+        isOpen={isTeamModalOpen}
+        onClose={() => setIsTeamModalOpen(false)}
+        onCreateTeam={handleCreateTeam}
+        // onJoinTeam={handleJoinTeam}
+      />
     </>
   );
 });
@@ -227,18 +253,20 @@ const Divider = styled.div`
   width: 100%;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
 `;
+
 const DropdownItem = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 1rem;
-  margin: 0.2rem;
+  margin: 0.5rem 0.5rem;
   font-size: 1.6rem;
   color: #0f172a;
   cursor: pointer;
   border-radius: 0.5rem;
   transition: all 0.2s ease;
-  margin: 0.5rem 0.5rem;
+  background-color: ${(props) =>
+    props.$isSelected ? 'rgba(26, 97, 196, 0.15)' : 'transparent'};
 
   img {
     width: 1.6rem;

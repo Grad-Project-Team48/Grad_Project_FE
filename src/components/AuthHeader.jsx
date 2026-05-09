@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import { Outlet, useNavigate } from 'react-router-dom';
 import useOutsideClick from '../hooks/useOutsideClick';
 import Dropdown from './Dropdown';
+import Notification from './Notification';
 import ProfileSettings from './ProfileSettings';
 import ToggleIcon from '../assets/btn_toggle.svg';
 import NoticeIcon from '../assets/icon_notice.svg';
@@ -81,34 +82,10 @@ export default function AuthHeader() {
           </NoticeBtn>
 
           {/* 알림 드롭다운 */}
+
           {isNoticeOpen && (
             <Dropdown width="36rem" right="0" top="7rem">
-              <NoticeHeader>모든 알림</NoticeHeader>
-              <Divider />
-              <NoticeList>
-                {hasNotification ? (
-                  <>
-                    <NoticeItem>
-                      새로운 문서 '프로젝트_최종'이 공유되었습니다.
-                    </NoticeItem>
-                    <NoticeItem>
-                      dahyungRyu님이 회원님을 팀 01에 초대했습니다.
-                    </NoticeItem>
-                    <NoticeItem>
-                      마스킹 검사가 완료되었습니다. 결과를 확인하세요.
-                    </NoticeItem>
-                    <NoticeItem>
-                      비밀번호 변경이 성공적으로 완료되었습니다.
-                    </NoticeItem>
-                    <NoticeItem>
-                      시스템 점검 안내: 내일 새벽 2시부터 4시까지.
-                    </NoticeItem>
-                    <NoticeItem>새로운 공지사항이 등록되었습니다.</NoticeItem>
-                  </>
-                ) : (
-                  <EmptyMsg>최근 알림이 없습니다.</EmptyMsg>
-                )}
-              </NoticeList>
+              <Notification onClose={() => setIsNoticeOpen(false)} />
             </Dropdown>
           )}
         </NoticeSection>
