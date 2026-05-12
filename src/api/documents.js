@@ -8,12 +8,10 @@ import api from './axios';
 // ── 대시보드 ──────────────────────────────────────────────────
 
 /** 대시보드 통계 (총 문서 수, 상태별 카운트) */
-export const getDashboardStats = () =>
-  api.get('/api/v1/documents/dashboard/');
+export const getDashboardStats = () => api.get('/api/v1/documents/dashboard/');
 
 /** 최근 항목 */
-export const getRecentDocuments = () =>
-  api.get('/api/v1/documents/recent/');
+export const getRecentDocuments = () => api.get('/api/v1/documents/recent/');
 
 /** 즐겨찾기 목록 */
 export const getFavoriteDocuments = () =>
@@ -35,8 +33,7 @@ export const uploadDocument = (formData) =>
 //   api.post('/api/v1/documents/', formData);
 
 /** 문서 상세 */
-export const getDocument = (docId) =>
-  api.get(`/api/v1/documents/${docId}/`);
+export const getDocument = (docId) => api.get(`/api/v1/documents/${docId}/`);
 
 /** 문서 수정 (title, is_favorite) */
 export const updateDocument = (docId, data) =>
@@ -53,8 +50,7 @@ export const getDocumentDownloadUrl = (docId) =>
 // ── 휴지통 ────────────────────────────────────────────────────
 
 /** 휴지통 목록 */
-export const getTrash = () =>
-  api.get('/api/v1/documents/trash/');
+export const getTrash = () => api.get('/api/v1/documents/trash/');
 
 /** 복원 */
 export const restoreDocument = (docId) =>
@@ -88,15 +84,22 @@ export const updatePiiRegion = (jobId, regionId, data) =>
 export const deletePiiRegion = (jobId, regionId) =>
   api.delete(`/api/v1/detection/jobs/${jobId}/regions/${regionId}/`);
 
+/** PII 영역 수동 추가 */
+
+export const addPiiRegion = (jobId, data) =>
+  api.post(`/api/v1/detection/jobs/${jobId}/regions/`, data);
+
 // ── 검수 ──────────────────────────────────────────────────────
 
+
 /** 내가 검수해야 할 문서 목록 */
-export const getMyReviews = () =>
-  api.get('/api/v1/reviews/my/');
+export const getMyReviews = () => api.get('/api/v1/reviews/my/');
 
 /** 검수자 배정 */
 export const assignReviewer = (docId, reviewerId) =>
-  api.post(`/api/v1/reviews/documents/${docId}/reviewers/`, { reviewer_id: reviewerId });
+  api.post(`/api/v1/reviews/documents/${docId}/reviewers/`, {
+    reviewer_id: reviewerId,
+  });
 
 /** 검수 결정 (status: 'approved' | 'rejected') */
 export const submitReview = (docId, status, comment = '') =>
@@ -106,7 +109,9 @@ export const submitReview = (docId, status, comment = '') =>
 
 /** 내보내기 요청 */
 export const requestExport = (docId, exportFormat = 'pdf') =>
-  api.post(`/api/v1/exports/documents/${docId}/`, { export_format: exportFormat });
+  api.post(`/api/v1/exports/documents/${docId}/`, {
+    export_format: exportFormat,
+  });
 
 /** 내보내기 다운로드 URL */
 export const getExportDownloadUrl = (jobId) =>

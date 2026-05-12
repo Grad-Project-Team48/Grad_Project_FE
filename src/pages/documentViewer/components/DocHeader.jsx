@@ -102,11 +102,11 @@ function DocHeader({
         </HeaderLeft>
 
         <HeaderRight>
-          <UserGroup>
+          {/* <UserGroup>
             {MOCK_USERS.map((user) => (
               <Avatar key={user.id} src={user.img} title={user.name} />
             ))}
-          </UserGroup>
+          </UserGroup> */}
           <HistoryArea ref={historyRef}>
             <IconButton onClick={() => setIsHistoryOpen(!isHistoryOpen)}>
               <img src={IconHistory} alt="히스토리" />
@@ -135,14 +135,14 @@ export default DocHeader;
 
 const HeaderContainer = styled.header`
   width: 100%;
-  height: 7rem;
+  height: 6rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(47, 61, 85, 0.8);
+  background: rgba(47, 61, 85, 1);
   box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.25);
   position: sticky;
-  padding: 0 2.2rem;
+  padding: 0 2rem;
   top: 0;
   z-index: 1000;
 `;
@@ -150,7 +150,7 @@ const HeaderContainer = styled.header`
 const HeaderLeft = styled.div`
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1rem;
 `;
 
 const MenuBtn = styled.button`
@@ -172,11 +172,11 @@ const TitleArea = styled.div`
 `;
 
 const DocTitle = styled.h1`
-  color: #fff;
+  color: #ffffff;
   text-align: center;
   font-size: 2rem;
   font-style: normal;
-  font-weight: 500;
+  font-weight: 300;
   line-height: normal;
   margin: 0;
 `;

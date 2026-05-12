@@ -5,6 +5,9 @@ import EmptyBookmark from '../assets/icon_bookmark.svg';
 import Bookmarked from '../assets/icon_bookmarked.svg';
 import Button from './Button';
 import { updateDocument } from '../api/documents';
+import { useSelector } from 'react-redux';
+import { assignReviewer } from '../api/documents';
+// 조직 관련 api 필요
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '-';
@@ -32,6 +35,8 @@ function DocumentInfo({
   const [isEditing, setIsEditing] = useState(false);
   const [titleValue, setTitleValue] = useState();
   const [showAssignMsg, setShowAssignMsg] = useState(false); // 검수 시작 여부
+  const user = useSelector((state) => state.auth.user);
+  const [isAssigning, setIsAssigning] = useState(false);
 
   if (!isOpen) return null;
 
@@ -52,6 +57,20 @@ function DocumentInfo({
     }
     setIsEditing(false);
   };
+
+  // 검수자 배정 핸들러
+  const handleAssignStart = async () => {
+    setIsAssigning(true);
+    try {
+      await assignReviewer(docInfo.id, user.id);
+      setShowAssignMsg(true);
+    } catch (err) {
+      alert('검수 시작에 실패했습니다.');
+    } finally {
+      setIsAssigning(false);
+    }
+  };
+
   return (
     <ModalOverlay onClick={onClose}>
       <ModalContainer onClick={(e) => e.stopPropagation()}>
@@ -61,7 +80,13 @@ function DocumentInfo({
 
         <ModalContent>
           <div className="modal-top">
-            <DocThumbnail />
+            <DocThumbnail
+              src={
+                docInfo.pages?.[0]?.image_key
+                  ? `http://localhost:9000/documents/${docInfo.pages[0].image_key}`
+                  : null
+              }
+            />
             <div className="info-text">
               <div className="title-row">
                 <BookmarkBtn $active={docInfo.is_favorite} onClick={onFavorite}>
@@ -129,7 +154,9 @@ function DocumentInfo({
               {/* 탐지 완료 뜨면 검수자 배정 버튼 뜨도록 하기 동시에 검수 시작 */}
               {docInfo.status === 'detected' && (
                 <AssignWrapper>
-                  <AssignBtn onClick={onAssignReviewer}>검수 시작</AssignBtn>
+                  <AssignBtn onClick={handleAssignStart} disabled={isAssigning}>
+                    {isAssigning ? '배정 중...' : '검수 시작'}
+                  </AssignBtn>
                   {showAssignMsg && (
                     <AssignSub>검수 시작. 검수자를 배정합니다</AssignSub>
                   )}
@@ -256,6 +283,10 @@ const DocThumbnail = styled.div`
   background: rgba(117, 132, 156, 0.5);
   box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
   flex-shrink: 0;
+  overflow: hidden;
+  background-image: ${(props) => props.src ? `url(${props.src})` : 'none'};
+  background-size: cover;
+  background-position: top center;
 `;
 
 const TitleText = styled.h3`
@@ -370,13 +401,16 @@ const AssignSub = styled.span`
 
 const ProgressSection = styled.div`
   padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 `;
 
 const ProgressLabel = styled.div`
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   color: #0f172a;
   font-weight: 300;
-  margin-bottom: 1.2rem;
+  margin-bottom: 1rem;
 `;
 
 const ProgressBarContainer = styled.div`
