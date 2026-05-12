@@ -10,6 +10,7 @@ import NewDocument from './pages/newDocument/NewDocument';
 import RecentDocument from './pages/recent/RecentDocument';
 import DocumentViewer from './pages/documentViewer/DocumentViewer';
 import Trashed from './pages/trashed/Trashed';
+import MyReviews from './pages/myReviews/MyReviews'
 
 const ProtectedRoute = ({ isLoggedIn, children }) => {
   if (!isLoggedIn) return <Navigate to="/" replace />;
@@ -48,6 +49,7 @@ function AppContent() {
         >
           <Route path="/recent" element={<RecentDocument />} />
           <Route path="/dashboard/:teamId" element={<Dashboard />} />
+          <Route path="/reviews" element={<MyReviews />} />
           <Route path="/new-document" element={<NewDocument />} />
           <Route path="/trashed" element={<Trashed />} />
         </Route>

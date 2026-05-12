@@ -63,6 +63,9 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
           <MenuItem onClick={() => navigate('/recent')}>
             <span>최근 항목</span>
           </MenuItem>
+          <MenuItem onClick={() => navigate('/reviews')}>
+            <span>내 검수 목록</span>
+          </MenuItem>
           <MenuItem onClick={() => navigate('/')}>
             <span>즐겨찾기</span>
           </MenuItem>
@@ -78,9 +81,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
           <TeamHeader onClick={() => setIsTeamOpen(!isTeamOpen)}>
             <div className="team-info">
               <img src={TeamIcon} alt="team" className="team-profile" />
-              <span>
-                {selectedTeam ? selectedTeam.name : '팀스페이스'}
-              </span>
+              <span>{selectedTeam ? selectedTeam.name : '팀스페이스'}</span>
             </div>
             <ToggleBtn
               src={ToggleIcon}
@@ -119,7 +120,9 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
               </Dropdown>
             )}
           </TeamHeader>
-          <TeamMenuItem onClick={() => navigate(`/dashboard/${selectedTeam.id}`)}>
+          <TeamMenuItem
+            onClick={() => navigate(`/dashboard/${selectedTeam.id}`)}
+          >
             대시보드
           </TeamMenuItem>
           <TeamMenuItem>관리</TeamMenuItem>

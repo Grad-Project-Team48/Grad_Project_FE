@@ -62,9 +62,11 @@ function DocumentInfo({
   const handleAssignStart = async () => {
     setIsAssigning(true);
     try {
-      await assignReviewer(docInfo.id, user.id);
+      const res = await assignReviewer(docInfo.id, user.id);
+      console.log('배정 응답:', res.data);
       setShowAssignMsg(true);
     } catch (err) {
+      console.error('검수 시작 실패:', err);
       alert('검수 시작에 실패했습니다.');
     } finally {
       setIsAssigning(false);
@@ -284,7 +286,7 @@ const DocThumbnail = styled.div`
   box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
   flex-shrink: 0;
   overflow: hidden;
-  background-image: ${(props) => props.src ? `url(${props.src})` : 'none'};
+  background-image: ${(props) => (props.src ? `url(${props.src})` : 'none')};
   background-size: cover;
   background-position: top center;
 `;
