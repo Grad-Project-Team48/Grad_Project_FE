@@ -10,6 +10,16 @@ import {
   getDocumentDownloadUrl,
 } from '../../api/documents';
 
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+};
+
 function MyReviews() {
   const navigate = useNavigate();
   const [documents, setDocuments] = useState([]);
@@ -100,7 +110,7 @@ function MyReviews() {
               <DocThumbnail />
               <DocInfo>
                 <span className="name">{doc.title}</span>
-                <span className="date">{doc.updated_at}</span>
+                <span className="date">{formatDate(doc.updated_at)}</span>
               </DocInfo>
             </DocumentCard>
           ))}
