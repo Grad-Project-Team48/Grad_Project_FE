@@ -1,0 +1,386 @@
+import React, { useState } from 'react';
+import styled from 'styled-components';
+import IconDrag from '../../../assets/icon_drag.svg';
+import IconClick from '../../../assets/icon_click.svg';
+import { submitReview } from '../../../api/documents';
+
+function ReviewSidebar({
+  isOpen,
+  onToggle,
+  pages,
+  docId,
+  activeTool,
+  onToolChange,
+  maskingType,
+  onMaskingChange,
+}) {
+  const [checkedPages, setCheckedPages] = useState({});
+  const [comment, setComment] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const totalPages = pages?.length || 0;
+  const checkedCount = Object.values(checkedPages).filter(Boolean).length;
+  const progress =
+    totalPages > 0 ? Math.round((checkedCount / totalPages) * 100) : 0;
+  const isAllChecked = totalPages > 0 && checkedCount === totalPages;
+
+  const handleCheck = (pageNumber) => {
+    setCheckedPages((prev) => ({
+      ...prev,
+      [pageNumber]: !prev[pageNumber],
+    }));
+  };
+
+  const handleSubmit = async (status) => {
+    if (!isAllChecked) return;
+    if (
+      !window.confirm(
+        status === 'approved' ? '승인하시겠습니까?' : '반려하시겠습니까?',
+      )
+    )
+      return;
+    setIsSubmitting(true);
+    try {
+      await submitReview(docId, status, comment);
+      alert(status === 'approved' ? '승인되었습니다.' : '반려되었습니다.');
+    } catch (err) {
+      alert('처리에 실패했습니다.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <SidebarContainer $isOpen={isOpen}>
+      <ToggleBtn onClick={onToggle}>{isOpen ? '›' : '‹'}</ToggleBtn>
+
+      <SidebarContent>
+        {/* 도구 섹션 */}
+        <Section>
+          <SectionTitle>도구</SectionTitle>
+          <ToolRow>
+            <ToolBtn
+              $active={activeTool === 'select'}
+              onClick={() => onToolChange('select')}
+              title="선택 도구"
+            >
+              <img src={IconClick} alt="선택" />
+              <span>선택</span>
+            </ToolBtn>
+            <ToolBtn
+              $active={activeTool === 'draw'}
+              onClick={() => onToolChange('draw')}
+              title="영역 추가"
+            >
+              <img src={IconDrag} alt="영역 추가" />
+              <span>추가</span>
+            </ToolBtn>
+          </ToolRow>
+        </Section>
+
+        <SectionDivider />
+
+        {/* 검수 진행 */}
+        <Section>
+          <Header>
+            <SectionTitle>검수 진행율</SectionTitle>
+            <Progress>{progress}%</Progress>
+          </Header>
+          <ProgressBar>
+            <ProgressFill $width={progress} />
+          </ProgressBar>
+        </Section>
+
+        <PageList>
+          {pages?.map((page) => (
+            <PageItem key={page.page_number}>
+              <Checkbox
+                type="checkbox"
+                id={`page-${page.page_number}`}
+                checked={!!checkedPages[page.page_number]}
+                onChange={() => handleCheck(page.page_number)}
+              />
+              <label htmlFor={`page-${page.page_number}`}>
+                {page.page_number}페이지
+              </label>
+            </PageItem>
+          ))}
+        </PageList>
+
+        <SectionDivider />
+
+        <CommentArea
+          placeholder="검수 의견 (선택)"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          rows={3}
+        />
+
+        <BtnGroup>
+          <ApproveBtn
+            disabled={!isAllChecked || isSubmitting}
+            onClick={() => handleSubmit('approved')}
+          >
+            승인
+          </ApproveBtn>
+          <RejectBtn
+            disabled={!isAllChecked || isSubmitting}
+            onClick={() => handleSubmit('rejected')}
+          >
+            반려
+          </RejectBtn>
+        </BtnGroup>
+
+        {!isAllChecked && (
+          <HintMsg>모든 페이지 검수 후 결정할 수 있습니다.</HintMsg>
+        )}
+      </SidebarContent>
+    </SidebarContainer>
+  );
+}
+
+export default ReviewSidebar;
+
+const SidebarContainer = styled.div`
+  width: ${(props) => (props.$isOpen ? '22rem' : '0rem')};
+  background: rgba(47, 61, 85, 0.8);
+  border-left: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: -4px 0 10px rgba(0, 0, 0, 0.08);
+  transition: width 0.3s ease;
+  display: flex;
+  flex-direction: row;
+  position: relative;
+  flex-shrink: 0;
+  overflow: visible;
+  position: relative;
+`;
+
+const ToggleBtn = styled.button`
+  position: absolute;
+  top: 50%;
+  left: -3rem;
+  transform: translateY(-50%);
+  width: 3rem;
+  height: 100%;
+  background: rgba(47, 61, 85, 0.8);
+  border: none;
+  cursor: pointer;
+  font-size: 1.6rem;
+  color: #fafaf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 10;
+  transition: all 0.2s ease;
+  &:hover {
+    background: rgba(47, 61, 85, 0.9);
+  }
+`;
+
+const SidebarContent = styled.div`
+  padding: 2rem 1.5rem 2rem 4.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  width: 22rem;
+  flex-shrink: 0;
+  overflow-y: auto;
+  height: 100%;
+
+  &::-webkit-scrollbar {
+    width: 0.4rem;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(117, 132, 156, 0.3);
+    border-radius: 1rem;
+  }
+`;
+
+const Section = styled.div`
+  background-color: #fafaf8;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+`;
+
+const SectionTitle = styled.h4`
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #94a3b8;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+`;
+
+const SectionDivider = styled.div`
+  width: 100%;
+  height: 1px;
+  background: rgba(15, 23, 42, 0.08);
+`;
+
+const ToolRow = styled.div`
+  display: flex;
+  gap: 0.8rem;
+`;
+
+const ToolBtn = styled.button`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.8rem;
+  border: 1px solid
+    ${(props) => (props.$active ? '#1a61c4' : 'rgba(15,23,42,0.1)')};
+  border-radius: 0.5rem;
+  background: ${(props) =>
+    props.$active ? 'rgba(26, 97, 196, 0.1)' : 'transparent'};
+  cursor: pointer;
+  transition: all 0.2s;
+
+  img {
+    width: 2rem;
+  }
+  span {
+    font-size: 1rem;
+    font-family: 'GMarket Sans';
+    font-weight: 300;
+    color: ${(props) => (props.$active ? '#1a61c4' : '#0f172a')};
+  }
+  &:hover {
+    background: rgba(26, 97, 196, 0.08);
+  }
+`;
+
+const Header = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+`;
+
+const Progress = styled.span`
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #1a61c4;
+`;
+
+const ProgressBar = styled.div`
+  width: 100%;
+  height: 0.5rem;
+  background: #f1f5f9;
+  border-radius: 1rem;
+  overflow: hidden;
+`;
+
+const ProgressFill = styled.div`
+  width: ${(props) => props.$width}%;
+  height: 100%;
+  background: #1a61c4;
+  border-radius: 1rem;
+  transition: width 0.3s ease;
+`;
+
+const PageList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-height: 30vh;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar {
+    width: 0.3rem;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(117, 132, 156, 0.3);
+    border-radius: 1rem;
+  }
+`;
+
+const PageItem = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  label {
+    font-size: 1.2rem;
+    font-weight: 300;
+    color: #0f172a;
+    cursor: pointer;
+  }
+`;
+
+const Checkbox = styled.input`
+  width: 1.5rem;
+  height: 1.5rem;
+  cursor: pointer;
+  accent-color: #1a61c4;
+`;
+
+const CommentArea = styled.textarea`
+  width: 100%;
+  padding: 1rem;
+  font-size: 1.2rem;
+  font-family: 'GMarket Sans';
+  font-weight: 300;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+  border-radius: 0.5rem;
+  resize: none;
+  outline: none;
+  &:focus {
+    border-color: #1a61c4;
+  }
+  &::placeholder {
+    color: #94a3b8;
+  }
+`;
+
+const BtnGroup = styled.div`
+  display: flex;
+  gap: 0.8rem;
+`;
+
+const ApproveBtn = styled.button`
+  flex: 1;
+  padding: 0.8rem;
+  font-size: 1.3rem;
+  font-family: 'GMarket Sans';
+  font-weight: 300;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
+  background: ${(props) => (props.disabled ? '#e2e8f0' : '#1a61c4')};
+  color: ${(props) => (props.disabled ? '#94a3b8' : 'white')};
+  transition: all 0.2s;
+  &:hover:not(:disabled) {
+    background: #1450a3;
+  }
+`;
+
+const RejectBtn = styled.button`
+  flex: 1;
+  padding: 0.8rem;
+  font-size: 1.3rem;
+  font-family: 'GMarket Sans';
+  font-weight: 300;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
+  background: ${(props) => (props.disabled ? '#e2e8f0' : '#ef4444')};
+  color: ${(props) => (props.disabled ? '#94a3b8' : 'white')};
+  transition: all 0.2s;
+  &:hover:not(:disabled) {
+    background: #dc2626;
+  }
+`;
+
+const HintMsg = styled.p`
+  font-size: 1.1rem;
+  font-weight: 300;
+  color: #94a3b8;
+  text-align: center;
+  line-height: 1.5;
+`;
