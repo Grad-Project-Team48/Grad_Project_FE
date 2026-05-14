@@ -1,34 +1,19 @@
 import React, { useState, useRef } from 'react';
 import styled from 'styled-components';
-import { updatePiiRegion, deletePiiRegion } from '../../../api/documents';
+import { updatePiiRegion } from '../../../api/documents';
+import { PII_TYPES, getPiiLabel } from '../../../constants/piiTypes';
 
 const getImageUrl = (imageKey) => {
   if (!imageKey) return '';
   return `http://localhost:9000/documents/${imageKey}`;
 };
 
-const PII_TYPES = [
-  { value: 'name', label: '이름' },
-  { value: 'phone', label: '전화번호' },
-  { value: 'email', label: '이메일' },
-  { value: 'ssn', label: '주민등록번호' },
-  { value: 'address', label: '주소' },
-  { value: 'card', label: '카드번호' },
-  { value: 'account', label: '계좌번호' },
-  { value: 'passport', label: '여권번호' },
-  { value: 'driver', label: '운전면허번호' },
-  { value: 'ip', label: 'IP 주소' },
-  { value: 'other', label: '기타' },
-];
-
 function ReviewCanvas({
   currentPageObj,
   piiRegions,
-  setPiiRegions,
   aspectRatio,
   onDeleteRegion,
   onAddRegion,
-  activeJobId,
   activeTool,
   maskingType,
 }) {
@@ -94,9 +79,8 @@ function ReviewCanvas({
     setDragCurrent(null);
   };
 
+
   const handleSelectType = async (piiType) => {
-    console.log('타입 선택:', piiType, typePopup);
-    console.log('currentPageObj:', currentPageObj);
     if (!typePopup) return;
     const { normBox } = typePopup;
     setTypePopup(null);
@@ -156,7 +140,7 @@ function ReviewCanvas({
               $tool={activeTool}
               onClick={(e) => handleRegionClick(e, region)}
             >
-              <span className="pii-label">{region.pii_type}</span>
+              <span className="pii-label">{getPiiLabel(region.pii_type)}</span>
               {selectedRegion === region.id && (
                 <RegionToolbar>
                   <RegionToolBtn
@@ -199,7 +183,7 @@ function ReviewCanvas({
               <TypeBtn
                 key={type.value}
                 onClick={(e) => {
-                  //   e.stopPropagation();
+                  e.stopPropagation();
                   handleSelectType(type.value);
                 }}
               >

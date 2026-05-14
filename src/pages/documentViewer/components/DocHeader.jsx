@@ -7,8 +7,7 @@ import { getDocumentDownloadUrl } from '../../../api/documents';
 import IconSidebar from '../../../assets/icon_sidebar_doc.svg';
 import IconToggle from '../../../assets/btn_toggle_fff.svg';
 import IconHistory from '../../../assets/icon_time.svg';
-import IconProfile from "../../../assets/icon_user_profile.svg"
-
+import IconProfile from '../../../assets/icon_user_profile.svg';
 
 // 유저/업데이트 데이터는 나중에 API로 받아오기
 const MOCK_USERS = [
@@ -23,7 +22,6 @@ const MOCK_UPDATES = [
   { id: 2, user: '유다형', action: '댓글 남김', time: '12분 전' },
   { id: 3, user: '박현우', action: '배정된 부분 검수 완료', time: '1시간 전' },
 ];
-
 
 function DocHeader({
   isSidebarOpen,
@@ -67,12 +65,7 @@ function DocHeader({
     <>
       <HeaderContainer>
         <HeaderLeft>
-          <MenuBtn
-            $active={isSidebarOpen}
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          >
-            <img src={IconSidebar} alt="사이드바" />
-          </MenuBtn>
+          <BackBtn onClick={() => navigate(-1)}>←</BackBtn>
           <TitleArea ref={menuRef}>
             <DocTitle>{docTitle}</DocTitle>
             <ToggleBtn
@@ -153,14 +146,20 @@ const HeaderLeft = styled.div`
   gap: 1rem;
 `;
 
-const MenuBtn = styled.button`
+const BackBtn = styled.button`
   background: none;
   border: none;
   cursor: pointer;
-  img {
-    width: 2.5rem;
-    transition: transform 0.3s ease;
-    transform: ${(props) => (props.$active ? 'rotate(90deg)' : 'rotate(0)')};
+  color: white;
+  font-size: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  transition: background 0.2s;
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
   }
 `;
 

@@ -6,6 +6,7 @@ import DocSidebar from './components/DocSidebar';
 import PageCanvas from './components/PageCanvas';
 import ReviewCanvas from './components/ReviewCanvas';
 import ControlBar from './components/ControlBar';
+import ReviewSidebar from './components/ReviewSidebar';
 import { useDocShortcuts } from '../../hooks/useDocShortcuts';
 import { useDocPanning } from '../../hooks/useDocPanning';
 import { useDocZoom } from '../../hooks/useDocZoom';
@@ -16,7 +17,6 @@ import {
   getDetectionJobs,
   getPiiRegions,
   deletePiiRegion,
-  updatePiiRegion,
   addPiiRegion,
 } from '../../api/documents';
 
@@ -24,7 +24,6 @@ function DocumentViewer() {
   const { id } = useParams();
   const navigate = useNavigate();
   const viewerRef = useRef(null);
-
   const [docData, setDocData] = useState(null);
   const [piiRegions, setPiiRegions] = useState([]);
   const [activeJobId, setActiveJobId] = useState(null);
@@ -33,10 +32,17 @@ function DocumentViewer() {
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [isReviewMode, setIsReviewMode] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isReviewSidebarOpen, setIsReviewSidebarOpen] = useState(true);
   const [activeTool, setActiveTool] = useState('select');
   const [maskingType, setMaskingType] = useState('black');
 
   const { scale, zoomIn, zoomOut } = useDocZoom(viewerRef);
+
+  useEffect(() => {
+  if (piiRegions.length > 0) {
+    console.log('piiRegion 샘플:', piiRegions[0]);
+  }
+}, [piiRegions]);
 
   useEffect(() => {
     const initViewer = async () => {
@@ -103,13 +109,11 @@ function DocumentViewer() {
 
   //영역 추가
   const handleAddRegion = async (regionData) => {
-    console.log('영역 추가 시도:', regionData); // 추가
     try {
       const res = await addPiiRegion(activeJobId, regionData);
-      console.log('추가 응답:', res.data);
       setPiiRegions((prev) => [...prev, res.data.data || res.data]);
     } catch (err) {
-      console.error('영역 추가 실패:', err); // alert 대신 로그
+      console.error('영역 추가 실패:', err);
     }
   };
 
@@ -149,6 +153,7 @@ function DocumentViewer() {
       <MainBody>
         <DocSidebar
           isOpen={isSidebarOpen}
+          onToggle={() => setIsSidebarOpen((prev) => !prev)}
           pages={docData?.pages}
           currentPage={currentPage}
           onPageClick={setCurrentPage}
@@ -162,11 +167,9 @@ function DocumentViewer() {
                 <ReviewCanvas
                   currentPageObj={currentPageObj}
                   piiRegions={piiRegions}
-                  setPiiRegions={setPiiRegions}
                   aspectRatio={aspectRatio}
                   onDeleteRegion={handleDeleteRegion}
                   onAddRegion={handleAddRegion}
-                  activeJobId={activeJobId}
                   activeTool={activeTool}
                   maskingType={maskingType}
                 />
@@ -188,12 +191,20 @@ function DocumentViewer() {
             totalPages={totalPages}
             isReviewMode={isReviewMode}
             onModeChange={setIsReviewMode}
+          />
+        </ViewerContent>
+        {isReviewMode && (
+          <ReviewSidebar
+            isOpen={isReviewSidebarOpen}
+            onToggle={() => setIsReviewSidebarOpen((prev) => !prev)}
+            pages={docData?.pages}
+            docId={id}
             activeTool={activeTool}
             onToolChange={setActiveTool}
             maskingType={maskingType}
             onMaskingChange={setMaskingType}
           />
-        </ViewerContent>
+        )}
       </MainBody>
     </ViewerContainer>
   );
@@ -206,7 +217,7 @@ const ViewerContainer = styled.div`
   flex-direction: column;
   width: 100vw;
   height: 100vh;
-  background-color: #fff;
+  background-color: #FAFAF8;
   overflow: hidden;
 `;
 
@@ -220,7 +231,7 @@ const LoadingScreen = styled.div`
   width: 100vw;
   height: 100vh;
   background: rgba(47, 61, 85, 0.6);
-  color: #fff;
+  color: #FAFAF8;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -229,17 +240,18 @@ const LoadingScreen = styled.div`
 
 const ViewerContent = styled.main`
   flex: 1;
-  background-color: #f1f5f9;
+  background-color: #FAFAF8;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 4rem;
+  padding: 5rem;
   overflow: auto;
   position: relative;
 `;
 
 const WorkSpace = styled.div`
   background-color: rgba(47, 61, 85, 0.6);
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
   padding: 6rem;
   display: flex;
   justify-content: center;

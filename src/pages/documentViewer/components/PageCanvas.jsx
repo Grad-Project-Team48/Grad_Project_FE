@@ -1,6 +1,7 @@
 // 기본 읽기 모드
 import React from 'react';
 import styled from 'styled-components';
+import { getPiiLabel } from '../../../constants/piiTypes';
 
 const getImageUrl = (imageKey) => {
   if (!imageKey) return '';
@@ -24,7 +25,7 @@ function PageCanvas({ currentPageObj, piiRegions, aspectRatio }) {
             $w={region.width * 100}
             $h={region.height * 100}
           >
-            <span className="pii-label">{region.pii_type}</span>
+            <span className="pii-label">{getPiiLabel(region.pii_type)}</span>
           </PiiBox>
         ))}
       </DetectionOverlay>
