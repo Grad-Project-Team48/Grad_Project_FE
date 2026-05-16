@@ -2,18 +2,16 @@ import React from 'react';
 import styled from 'styled-components';
 import Button from './Button';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
-import LogoImg from '../assets/Logo_plain_1.svg';
+import Logo from './logo/Logo';
 
 export default function Header() {
   const navigate = useNavigate();
   return (
     <>
       <HeaderContainer>
-        <LogoWrapper>
-          <LogoLink to="/">
-            <img src={LogoImg} alt="Bleyend Logo" />
-          </LogoLink>
-        </LogoWrapper>
+        <Link to="/" style={{ textDecoration: 'none' }}>
+          <Logo />
+        </Link>
         <LoginButton
           type="button"
           width="11rem"
@@ -42,31 +40,11 @@ const HeaderContainer = styled.header`
   align-items: center;
   justify-content: space-between;
   padding: 0 3rem;
-  background-color: #ffffff;
+  background-color: #fafaf8;
   box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.25);
   position: sticky;
   top: 0;
   z-index: 1000;
-`;
-
-const LogoWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-`;
-
-const LogoLink = styled(Link)`
-  transition: transform 0.2s;
-
-  img {
-    width: 15rem;
-    display: block;
-    box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
-  }
-
-  &:hover {
-    transform: scale(1.02);
-  }
 `;
 
 const LoginButton = styled(Button)`

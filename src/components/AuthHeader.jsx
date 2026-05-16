@@ -111,7 +111,7 @@ const HeaderContainer = styled.header`
   align-items: center;
   justify-content: space-between;
   padding: 0 3rem;
-  background-color: #ffffff;
+  background-color: #FAFAF8;
   box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.25);
   position: sticky;
   top: 0;
