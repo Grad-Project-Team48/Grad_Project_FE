@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import styled from 'styled-components';
 import Dropdown from '../../../components/Dropdown';
 import { getPiiRegions } from '../../../api/documents';
-import { getPiiLabel } from '../../../constants/piiTypes';
+import { getPiiLabel, getConfidenceColor } from '../../../constants/piiTypes';
 
 const getImageUrl = (imageKey) =>
   imageKey ? `http://localhost:9000/documents/${imageKey}` : '';
@@ -110,7 +110,7 @@ function DocSidebar({
                         if (page) onPageClick(page.page_number);
                       }}
                     >
-                      <RegionType>{getPiiLabel(region.pii_type)}</RegionType>
+                      <RegionType $grade={region.confidence_grade}>{getPiiLabel(region.pii_type)}</RegionType>
                       <RegionText>{region.original_text || '-'}</RegionText>
                       <RegionPage>pg.{pageNum}</RegionPage>
                     </RegionItem>
@@ -258,21 +258,22 @@ const RegionItem = styled.div`
   &:hover {
     background: rgba(255, 255, 255, 0.15);
   }
+  transition: all 0.3s ease;
 `;
 
 const RegionType = styled.span`
-  background: rgba(26, 97, 196, 0.8);
-  color: white;
-  padding: 0.2rem 0.5rem;
-  border-radius: 10rem;
+  background: ${(props) => getConfidenceColor(props.$grade)};
+  color: #FAFAF8;
+  padding: 0.5rem 0.5rem;
+  border-radius: 0.5rem;
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 300;
   flex-shrink: 0;
 `;
 
 const RegionText = styled.span`
   flex: 1;
-  color: rgba(255, 255, 255, 0.8);
+  color: #FAFAF8;
   font-weight: 300;
   overflow: hidden;
   text-overflow: ellipsis;

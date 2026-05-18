@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import IconDrag from '../../../assets/icon_drag.svg';
 import IconClick from '../../../assets/icon_click.svg';
-import { submitReview } from '../../../api/documents';
+import {
+  submitReview,
+  togglePageComplete,
+  getReviewProgress,
+} from '../../../api/documents';
 
 function ReviewSidebar({
   isOpen,
@@ -13,6 +17,7 @@ function ReviewSidebar({
   onToolChange,
   maskingType,
   onMaskingChange,
+  currentPage,
 }) {
   const [checkedPages, setCheckedPages] = useState({});
   const [comment, setComment] = useState('');
@@ -23,12 +28,36 @@ function ReviewSidebar({
   const progress =
     totalPages > 0 ? Math.round((checkedCount / totalPages) * 100) : 0;
   const isAllChecked = totalPages > 0 && checkedCount === totalPages;
+  useEffect(() => {
+    if (!docId) return;
+    const fetchProgress = async () => {
+      try {
+        const res = await getReviewProgress(docId);
+        const checked = res.data?.reviewed_page_numbers || [];
+        const initial = {};
+        checked.forEach((p) => {
+          initial[p] = true;
+        });
+        setCheckedPages(initial);
+      } catch (err) {
+        console.error('진행률 로드 실패:', err);
+      }
+    };
+    fetchProgress();
+  }, [docId]);
 
-  const handleCheck = (pageNumber) => {
-    setCheckedPages((prev) => ({
-      ...prev,
-      [pageNumber]: !prev[pageNumber],
-    }));
+  const handleCheck = async (pageNumber) => {
+    try {
+      const res = await togglePageComplete(docId, pageNumber);
+      const reviewed = res.data?.progress?.reviewed_page_numbers || [];
+      const updated = {};
+      reviewed.forEach((p) => {
+        updated[p] = true;
+      });
+      setCheckedPages(updated);
+    } catch (err) {
+      alert('저장에 실패했습니다.');
+    }
   };
 
   const handleSubmit = async (status) => {
@@ -82,6 +111,25 @@ function ReviewSidebar({
 
         {/* 검수 진행 */}
         <Section>
+          <PageList>
+            {pages
+              ?.filter((page) => page.page_number === currentPage)
+              .map((page) => (
+                <PageItem key={page.page_number}>
+                  <Checkbox
+                    type="checkbox"
+                    id={`page-${page.page_number}`}
+                    checked={!!checkedPages[page.page_number]}
+                    onChange={() => handleCheck(page.page_number)}
+                  />
+                  <label htmlFor={`page-${page.page_number}`}>
+                    {page.page_number}페이지 검수 완료
+                  </label>
+                </PageItem>
+              ))}
+          </PageList>
+          <SectionDivider />
+
           <Header>
             <SectionTitle>검수 진행율</SectionTitle>
             <Progress>{progress}%</Progress>
@@ -91,30 +139,7 @@ function ReviewSidebar({
           </ProgressBar>
         </Section>
 
-        <PageList>
-          {pages?.map((page) => (
-            <PageItem key={page.page_number}>
-              <Checkbox
-                type="checkbox"
-                id={`page-${page.page_number}`}
-                checked={!!checkedPages[page.page_number]}
-                onChange={() => handleCheck(page.page_number)}
-              />
-              <label htmlFor={`page-${page.page_number}`}>
-                {page.page_number}페이지
-              </label>
-            </PageItem>
-          ))}
-        </PageList>
-
         <SectionDivider />
-
-        <CommentArea
-          placeholder="검수 의견 (선택)"
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          rows={3}
-        />
 
         <BtnGroup>
           <ApproveBtn
@@ -210,7 +235,7 @@ const Section = styled.div`
 const SectionTitle = styled.h4`
   font-size: 1.1rem;
   font-weight: 500;
-  color: #94a3b8;
+  color: #0f172a;
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -264,7 +289,7 @@ const Header = styled.div`
 
 const Progress = styled.span`
   font-size: 1.6rem;
-  font-weight: 700;
+  font-weight: 300;
   color: #1a61c4;
 `;
 
@@ -317,25 +342,6 @@ const Checkbox = styled.input`
   height: 1.5rem;
   cursor: pointer;
   accent-color: #1a61c4;
-`;
-
-const CommentArea = styled.textarea`
-  width: 100%;
-  padding: 1rem;
-  font-size: 1.2rem;
-  font-family: 'GMarket Sans';
-  font-weight: 300;
-  color: #0f172a;
-  border: 1px solid rgba(15, 23, 42, 0.2);
-  border-radius: 0.5rem;
-  resize: none;
-  outline: none;
-  &:focus {
-    border-color: #1a61c4;
-  }
-  &::placeholder {
-    color: #94a3b8;
-  }
 `;
 
 const BtnGroup = styled.div`

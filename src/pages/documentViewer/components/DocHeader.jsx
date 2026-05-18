@@ -8,6 +8,7 @@ import IconSidebar from '../../../assets/icon_sidebar_doc.svg';
 import IconToggle from '../../../assets/btn_toggle_fff.svg';
 import IconHistory from '../../../assets/icon_time.svg';
 import IconProfile from '../../../assets/icon_user_profile.svg';
+import BtnPrev from '../../../assets/btn_prev.svg';
 
 // 유저/업데이트 데이터는 나중에 API로 받아오기
 const MOCK_USERS = [
@@ -65,7 +66,9 @@ function DocHeader({
     <>
       <HeaderContainer>
         <HeaderLeft>
-          <BackBtn onClick={() => navigate(-1)}>←</BackBtn>
+          <BackBtn onClick={() => navigate(-1)}>
+            <img src={BtnPrev} alt="뒤로가기" />
+          </BackBtn>
           <TitleArea ref={menuRef}>
             <DocTitle>{docTitle}</DocTitle>
             <ToggleBtn
@@ -132,7 +135,7 @@ const HeaderContainer = styled.header`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(47, 61, 85, 1);
+  background: rgba(47, 61, 85, 0.9);
   box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.25);
   position: sticky;
   padding: 0 2rem;
@@ -147,19 +150,24 @@ const HeaderLeft = styled.div`
 `;
 
 const BackBtn = styled.button`
-  background: none;
+  background: rgba(47, 61, 85, 1);
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
   border: none;
   cursor: pointer;
-  color: white;
-  font-size: 2rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
+  box-shadow: 2px 2px 10px 0 rgba(0, 0, 0, 0.25);
+
   transition: background 0.2s;
+  img {
+    width: 1.8rem;
+  }
   &:hover {
-    background: rgba(255, 255, 255, 0.1);
+    scale: 1.05;
+    transition: all 0.2s;
   }
 `;
 

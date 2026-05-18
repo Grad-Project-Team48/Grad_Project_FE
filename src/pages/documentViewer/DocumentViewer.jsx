@@ -39,12 +39,6 @@ function DocumentViewer() {
   const { scale, zoomIn, zoomOut } = useDocZoom(viewerRef);
 
   useEffect(() => {
-  if (piiRegions.length > 0) {
-    console.log('piiRegion 샘플:', piiRegions[0]);
-  }
-}, [piiRegions]);
-
-  useEffect(() => {
     const initViewer = async () => {
       try {
         setLoading(true);
@@ -54,6 +48,7 @@ function DocumentViewer() {
         ]);
         if (docRes.data) setDocData(docRes.data);
         if (jobsRes.data?.length > 0) setActiveJobId(jobsRes.data[0].id);
+
       } catch (err) {
         console.error('초기 로딩 실패:', err);
       } finally {
@@ -203,6 +198,7 @@ function DocumentViewer() {
             onToolChange={setActiveTool}
             maskingType={maskingType}
             onMaskingChange={setMaskingType}
+            currentPage={currentPage}
           />
         )}
       </MainBody>
@@ -217,7 +213,7 @@ const ViewerContainer = styled.div`
   flex-direction: column;
   width: 100vw;
   height: 100vh;
-  background-color: #FAFAF8;
+  background-color: #fafaf8;
   overflow: hidden;
 `;
 
@@ -231,32 +227,32 @@ const LoadingScreen = styled.div`
   width: 100vw;
   height: 100vh;
   background: rgba(47, 61, 85, 0.6);
-  color: #FAFAF8;
+  color: #fafaf8;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 2rem;
 `;
-
 const ViewerContent = styled.main`
   flex: 1;
-  background-color: #FAFAF8;
+  background-color: #fafaf8;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  padding: 5rem;
-  overflow: auto;
+  align-items: center;
   position: relative;
+  overflow: hidden;
+  padding: 5rem;
 `;
 
 const WorkSpace = styled.div`
   background-color: rgba(47, 61, 85, 0.6);
   box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-  padding: 6rem;
+  border-radius: 0rem;
+  width: 100%;
+  height: 100%;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  flex-shrink: 0;
+  align-items: center;
   overflow: auto;
   cursor: ${(props) => (props.$isPanning ? 'grab' : 'default')};
   user-select: ${(props) => (props.$isPanning ? 'none' : 'auto')};
@@ -269,4 +265,5 @@ const DocumentWrapper = styled.div`
   transform: scale(${(props) => props.$scale});
   transform-origin: 0 0;
   transition: transform 0.1s ease-out;
+  margin: 4rem;
 `;

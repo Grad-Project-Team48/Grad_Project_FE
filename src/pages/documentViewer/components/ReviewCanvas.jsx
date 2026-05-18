@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import styled from 'styled-components';
 import { updatePiiRegion } from '../../../api/documents';
-import { PII_TYPES, getPiiLabel } from '../../../constants/piiTypes';
+import { PII_TYPES, getPiiLabel, getConfidenceColor } from '../../../constants/piiTypes';
 
 const getImageUrl = (imageKey) => {
   if (!imageKey) return '';
@@ -26,7 +26,6 @@ function ReviewCanvas({
 
   const mainImageUrl = getImageUrl(currentPageObj?.image_key);
 
-  // 캔버스 상대 좌표 → 정규화 좌표
   const getNormCoords = (e) => {
     const rect = canvasRef.current.getBoundingClientRect();
     return {
@@ -78,7 +77,6 @@ function ReviewCanvas({
     setDragStart(null);
     setDragCurrent(null);
   };
-
 
   const handleSelectType = async (piiType) => {
     if (!typePopup) return;
@@ -136,6 +134,7 @@ function ReviewCanvas({
               $y={region.y * 100}
               $w={region.width * 100}
               $h={region.height * 100}
+              $grade={region.confidence_grade}
               $selected={selectedRegion === region.id}
               $tool={activeTool}
               onClick={(e) => handleRegionClick(e, region)}
@@ -238,7 +237,10 @@ const PiiBox = styled.div.attrs((props) => ({
   },
 }))`
   position: absolute;
-  border: 1px solid ${(props) => (props.$selected ? '#ef4444' : '#1a61c4')};
+  border: 1px solid ${(props) => getConfidenceColor(props.$grade)};
+  .pii-label {
+    background: ${(props) => getConfidenceColor(props.$grade)};
+  }
   background: ${(props) =>
     props.$selected ? 'rgba(239, 68, 68, 0.1)' : 'none'};
   pointer-events: auto;
@@ -246,8 +248,7 @@ const PiiBox = styled.div.attrs((props) => ({
   cursor: ${(props) => (props.$tool === 'select' ? 'pointer' : 'crosshair')};
 
   &:hover {
-    background: ${(props) =>
-      props.$selected ? 'rgba(239, 68, 68, 0.15)' : 'rgba(26, 97, 196, 0.15)'};
+    background: ${(props) => getConfidenceColor(props.$grade)}26;
     .pii-label {
       display: block;
     }
@@ -271,7 +272,7 @@ const PiiBox = styled.div.attrs((props) => ({
 
 const RegionToolbar = styled.div`
   position: absolute;
-  top: -2.8rem;
+  top: -1.7rem;
   right: -1px;
   display: flex;
   gap: 0.3rem;
@@ -280,7 +281,7 @@ const RegionToolbar = styled.div`
 
 const RegionToolBtn = styled.button`
   background: #ef4444;
-  color: white;
+  color: #fafaf8;
   border: none;
   border-radius: 0.3rem;
   padding: 0.2rem 0.6rem;
@@ -301,7 +302,7 @@ const PreviewBox = styled.div`
 
 const TypePopup = styled.div`
   position: absolute;
-  background: white;
+  background: #FAFAF8;
   border-radius: 0.5rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   padding: 1.2rem;
@@ -311,8 +312,8 @@ const TypePopup = styled.div`
 `;
 
 const TypePopupTitle = styled.p`
-  font-size: 1.2rem;
-  font-weight: 500;
+  font-size: 1.3rem;
+  font-weight: 300;
   color: #0f172a;
   margin-bottom: 1rem;
   text-align: center;
@@ -328,8 +329,8 @@ const TypeGrid = styled.div`
 const TypeBtn = styled.button`
   background: #f1f5f9;
   border: 1px solid transparent;
-  border-radius: 0.4rem;
-  padding: 0.6rem 0.4rem;
+  border-radius: 0.5rem;
+  padding: 0.8rem 0.4rem;
   font-size: 1.1rem;
   font-family: 'GMarket Sans';
   font-weight: 300;
@@ -338,7 +339,6 @@ const TypeBtn = styled.button`
   transition: all 0.2s;
   &:hover {
     background: rgba(26, 97, 196, 0.1);
-    border-color: #1a61c4;
     color: #1a61c4;
   }
 `;
@@ -347,7 +347,7 @@ const TypeCancelBtn = styled.button`
   width: 100%;
   background: none;
   border: none;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   font-family: 'GMarket Sans';
   font-weight: 300;
   color: #94a3b8;
