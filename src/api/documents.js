@@ -91,7 +91,6 @@ export const addPiiRegion = (jobId, data) =>
 
 // ── 검수 ──────────────────────────────────────────────────────
 
-
 /** 내가 검수해야 할 문서 목록 */
 export const getMyReviews = () => api.get('/api/v1/reviews/my/');
 
@@ -104,6 +103,14 @@ export const assignReviewer = (docId, reviewerId) =>
 /** 검수 결정 (status: 'approved' | 'rejected') */
 export const submitReview = (docId, status, comment = '') =>
   api.post(`/api/v1/reviews/documents/${docId}/decision/`, { status, comment });
+
+// 페이지 검수 완료 토글
+export const togglePageComplete = (docId, pageNumber) =>
+  api.post(`/api/v1/reviews/documents/${docId}/pages/${pageNumber}/complete/`);
+
+// 검수 진행률 조회
+export const getReviewProgress = (docId) =>
+  api.get(`/api/v1/reviews/documents/${docId}/progress/`);
 
 // ── 내보내기 ──────────────────────────────────────────────────
 
