@@ -4,6 +4,7 @@ const initialState = {
   isLoggedIn: false,
   user: null,
   accessToken: null,
+  organization: null,
 };
 
 const authSlice = createSlice({
@@ -23,8 +24,11 @@ const authSlice = createSlice({
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
     },
+    setOrganization: (state, action) => {
+      state.organization = action.payload;
+    },
   },
 });
 
-export const { login, logout } = authSlice.actions;
+export const { login, logout, setOrganization } = authSlice.actions;
 export default authSlice.reducer;
