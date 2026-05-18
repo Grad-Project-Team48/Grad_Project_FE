@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
-import CloseIcon from '../assets/icon_close.svg';
-import EmptyBookmark from '../assets/icon_bookmark.svg';
-import Bookmarked from '../assets/icon_bookmarked.svg';
-import Button from './Button';
-import { updateDocument } from '../api/documents';
+import Button from '../Button';
+import CloseIcon from '../../assets/icon_close.svg';
+import EmptyBookmark from '../../assets/icon_bookmark.svg';
+import Bookmarked from '../../assets/icon_bookmarked.svg';
+import {
+  updateDocument,
+  assignReviewer,
+  getReviewProgress,
+} from '../../api/documents';
 import { useSelector } from 'react-redux';
-import { assignReviewer } from '../api/documents';
 // 조직 관련 api 필요
 
 const formatDate = (dateStr) => {
@@ -37,15 +40,15 @@ function DocumentInfo({
   const [showAssignMsg, setShowAssignMsg] = useState(false); // 검수 시작 여부
   const user = useSelector((state) => state.auth.user);
   const [isAssigning, setIsAssigning] = useState(false);
+  const [reviewProgress, setReviewProgress] = useState(null);
 
-  if (!isOpen) return null;
-
+  
   // 핸들러
   const handleTitleClick = () => {
     setTitleValue(docInfo.title || '');
     setIsEditing(true);
   };
-
+  
   const handleTitleSubmit = async () => {
     if (titleValue.trim() && titleValue.trim() !== docInfo.title) {
       try {
@@ -57,7 +60,7 @@ function DocumentInfo({
     }
     setIsEditing(false);
   };
-
+  
   // 검수자 배정 핸들러
   const handleAssignStart = async () => {
     setIsAssigning(true);
@@ -72,6 +75,22 @@ function DocumentInfo({
       setIsAssigning(false);
     }
   };
+  
+  // 진행률
+  useEffect(() => {
+    if (!isOpen || !docInfo.id) return;
+    if (!['reviewing', 'approved', 'rejected'].includes(docInfo.status)) return;
+    const fetchProgress = async () => {
+      try {
+        const res = await getReviewProgress(docInfo.id);
+        setReviewProgress(res.data);
+      } catch (err) {
+        console.error('검수 진행률 로드 실패: ', err);
+      }
+    }; fetchProgress();
+  }, [isOpen, docInfo.id]);
+  
+  if (!isOpen) return null;
 
   return (
     <ModalOverlay onClick={onClose}>
@@ -126,7 +145,7 @@ function DocumentInfo({
                   문서 열기
                 </ActionButton>
                 <ActionButton borderRadius="0.5rem" onClick={onDownload}>
-                  다운로드
+                  내보내기
                 </ActionButton>
                 <ActionButton borderRadius="0.5rem" $danger onClick={onDelete}>
                   삭제
@@ -168,10 +187,10 @@ function DocumentInfo({
             {['reviewing', 'approved', 'rejected'].includes(docInfo.status) && (
               <>
                 <ProgressLabel>
-                  ● 검수 진행률: {docInfo.progress}%
+                  ● 검수 진행률: {reviewProgress?.progress_percent ?? 0}%
                 </ProgressLabel>
                 <ProgressBarContainer>
-                  <ProgressBar $width={docInfo.progress || 0} />
+                  <ProgressBar $width={reviewProgress?.progress_percent || 0} />
                 </ProgressBarContainer>
               </>
             )}
@@ -200,7 +219,7 @@ const ModalOverlay = styled.div`
 `;
 
 const ModalContainer = styled.div`
-  background-color: #fff;
+  background-color: #fafaf8;
   width: 52rem;
   padding: 2rem;
   position: relative;
