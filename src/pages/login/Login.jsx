@@ -6,6 +6,7 @@ import LockIcon from '../../assets/icon_lock.svg';
 import EyesOpen from '../../assets/icon_eyes_open.svg';
 import EyesShut from '../../assets/icon_eyes_shut.svg';
 import Button from '../../components/Button';
+import Logo from '../../components/logo/Logo';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { login as apiLogin } from '../../api/auth';
@@ -158,7 +159,7 @@ function Login() {
 
         {/* 하단 로고 */}
         <LogoLink to="/">
-          <img src={LogoImg} alt="Bleyend Logo" />
+        <Logo />
         </LogoLink>
       </LoginBox>
     </Container>
@@ -333,7 +334,7 @@ const LogoLink = styled(Link)`
   display: block;
   padding: 15px 30px;
   transition: transform 0.2s;
-
+/* 
   img {
     width: 17rem;
     display: block;
@@ -342,5 +343,5 @@ const LogoLink = styled(Link)`
 
   &:hover {
     transform: scale(1.02);
-  }
+  } */
 `;

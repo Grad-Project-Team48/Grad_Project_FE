@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import LogoImg from '../../assets/Logo_plain_1.svg';
 import ToggleBtn from '../../assets/btn_toggle.svg';
 import Button from '../../components/Button';
+import Logo from '../../components/logo/Logo';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   checkEmail,
@@ -435,7 +436,7 @@ function SignUp() {
         </LoginContents>
 
         <LogoLink to="/">
-          <img src={LogoImg} alt="Bleyend Logo" />
+          <Logo />
         </LogoLink>
       </SignUpBox>
     </Container>
@@ -508,7 +509,7 @@ const InputWrapper = styled.div`
   border: 1px solid ${(props) => (props.$isError ? '#ff0000' : '#2f3d55')};
   border-radius: 0.5rem;
   padding: 0 15px;
-  background-color: white;
+  background-color: #FAFAF8;
   box-sizing: border-box;
   box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.1);
   position: relative;
@@ -550,7 +551,7 @@ const SelectWrapper = styled.div`
   height: 45px;
   border: 1px solid #2f3d55;
   border-radius: 0.5rem;
-  background-color: white;
+  background-color: #FAFAF8;
   position: relative;
   overflow: hidden;
 
@@ -655,12 +656,6 @@ const LogoLink = styled(Link)`
   display: block;
   padding: 15px 30px;
   transition: transform 0.2s;
-
-  img {
-    width: 17rem;
-    display: block;
-    box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.25);
-  }
 
   &:hover {
     transform: scale(1.02);
