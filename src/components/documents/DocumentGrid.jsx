@@ -16,16 +16,12 @@ const Grid = styled.div`
   width: 100%;
   max-width: 100.2rem;
   height: 100%;
-  background: rgba(117, 132, 156, 0.03);
+  background: rgba(117, 132, 156, 0.1);
   box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
   border-radius: 0.5rem;
+  align-content: start;
+  align-items: end;
 
-  &::-webkit-scrollbar {
-    width: 0.6rem;
-    background: rgba(117, 132, 156, 0.2);
-  }
-  &::-webkit-scrollbar-thumb {
-    border-radius: 100rem;
-    background: rgba(117, 132, 156, 0.5);
-  }
+  &::-webkit-scrollbar { width: 0.6rem; background: rgba(117, 132, 156, 0.2); }
+  &::-webkit-scrollbar-thumb { border-radius: 100rem; background: rgba(117, 132, 156, 0.5); }
 `;

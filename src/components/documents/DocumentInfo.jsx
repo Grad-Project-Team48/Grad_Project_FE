@@ -8,9 +8,9 @@ import {
   updateDocument,
   assignReviewer,
   getReviewProgress,
+  submitReview,
 } from '../../api/documents';
 import { useSelector } from 'react-redux';
-// 조직 관련 api 필요
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '-';
@@ -38,17 +38,19 @@ function DocumentInfo({
   const [isEditing, setIsEditing] = useState(false);
   const [titleValue, setTitleValue] = useState();
   const [showAssignMsg, setShowAssignMsg] = useState(false); // 검수 시작 여부
-  const user = useSelector((state) => state.auth.user);
   const [isAssigning, setIsAssigning] = useState(false);
   const [reviewProgress, setReviewProgress] = useState(null);
-
-  
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [comment, setComment] = useState('');
+  const user = useSelector((state) => state.auth.user);
+  const organization = useSelector((state) => state.auth.organization);
+  const isAdmin = organization?.my_role === 'admin';
   // 핸들러
   const handleTitleClick = () => {
     setTitleValue(docInfo.title || '');
     setIsEditing(true);
   };
-  
+
   const handleTitleSubmit = async () => {
     if (titleValue.trim() && titleValue.trim() !== docInfo.title) {
       try {
@@ -60,13 +62,12 @@ function DocumentInfo({
     }
     setIsEditing(false);
   };
-  
+
   // 검수자 배정 핸들러
   const handleAssignStart = async () => {
     setIsAssigning(true);
     try {
       const res = await assignReviewer(docInfo.id, user.id);
-      console.log('배정 응답:', res.data);
       setShowAssignMsg(true);
     } catch (err) {
       console.error('검수 시작 실패:', err);
@@ -75,11 +76,31 @@ function DocumentInfo({
       setIsAssigning(false);
     }
   };
-  
+
+  const handleSubmit = async (status) => {
+    if (
+      !window.confirm(
+        status === 'approved' ? '승인하시겠습니까?' : '반려하시겠습니까?',
+      )
+    )
+      return;
+    setIsSubmitting(true);
+    try {
+      await submitReview(docInfo.id, status, comment);
+      alert(status === 'approved' ? '승인되었습니다.' : '반려되었습니다.');
+      onClose();
+    } catch {
+      alert('처리에 실패했습니다.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   // 진행률
   useEffect(() => {
     if (!isOpen || !docInfo.id) return;
     if (!['reviewing', 'approved', 'rejected'].includes(docInfo.status)) return;
+
     const fetchProgress = async () => {
       try {
         const res = await getReviewProgress(docInfo.id);
@@ -87,9 +108,13 @@ function DocumentInfo({
       } catch (err) {
         console.error('검수 진행률 로드 실패: ', err);
       }
-    }; fetchProgress();
+    };
+
+    fetchProgress();
+    const interval = setInterval(fetchProgress, 5000);
+    return () => clearInterval(interval);
   }, [isOpen, docInfo.id]);
-  
+
   if (!isOpen) return null;
 
   return (
@@ -101,13 +126,20 @@ function DocumentInfo({
 
         <ModalContent>
           <div className="modal-top">
-            <DocThumbnail
-              src={
-                docInfo.pages?.[0]?.image_key
-                  ? `http://localhost:9000/documents/${docInfo.pages[0].image_key}`
-                  : null
-              }
-            />
+            <DocThumbnail>
+              {docInfo.thumbnail || docInfo.pages?.[0]?.image_key ? (
+                <img
+                  src={
+                    docInfo.thumbnail
+                      ? `http://localhost:9000/documents/${docInfo.thumbnail}`
+                      : `http://localhost:9000/documents/${docInfo.pages[0].image_key}`
+                  }
+                  alt={docInfo.title}
+                />
+              ) : (
+                <Placeholder />
+              )}
+            </DocThumbnail>
             <div className="info-text">
               <div className="title-row">
                 <BookmarkBtn $active={docInfo.is_favorite} onClick={onFavorite}>
@@ -131,7 +163,7 @@ function DocumentInfo({
                 )}
               </div>
 
-              <p>팀: {docInfo.team}</p>
+              <p>팀: {docInfo.organization_name ?? '-'}</p>
               <p>공유자: {docInfo.uploaded_by_name || '관리자'}</p>
               <p>생성일: {formatDate(docInfo.created_at)}</p>
               <p>수정일: {formatDate(docInfo.updated_at)}</p>
@@ -173,7 +205,7 @@ function DocumentInfo({
                             : '-'}
               </StatusText>
               {/* 탐지 완료 뜨면 검수자 배정 버튼 뜨도록 하기 동시에 검수 시작 */}
-              {docInfo.status === 'detected' && (
+              {docInfo.status === 'detected' && isAdmin && (
                 <AssignWrapper>
                   <AssignBtn onClick={handleAssignStart} disabled={isAssigning}>
                     {isAssigning ? '배정 중...' : '검수 시작'}
@@ -192,6 +224,24 @@ function DocumentInfo({
                 <ProgressBarContainer>
                   <ProgressBar $width={reviewProgress?.progress_percent || 0} />
                 </ProgressBarContainer>
+                {isAdmin &&
+                  reviewProgress?.progress_percent === 100 &&
+                  docInfo.status === 'reviewing' && (
+                    <DocBtnGroup>
+                      <DocApproveBtn
+                        onClick={() => handleSubmit('approved')}
+                        disabled={isSubmitting}
+                      >
+                        승인
+                      </DocApproveBtn>
+                      <DocRejectBtn
+                        onClick={() => handleSubmit('rejected')}
+                        disabled={isSubmitting}
+                      >
+                        반려
+                      </DocRejectBtn>
+                    </DocBtnGroup>
+                  )}
               </>
             )}
           </ProgressSection>
@@ -263,6 +313,13 @@ const ModalContent = styled.div`
       align-items: center;
       gap: 0.2rem;
       padding-top: 1rem;
+
+      h3 {
+        font-size: 2rem;
+        color: #0f172a;
+        margin: 0;
+        font-weight: 300;
+      }
     }
   }
   p {
@@ -299,15 +356,25 @@ const StatusText = styled.span`
 `;
 
 const DocThumbnail = styled.div`
-  width: 13.5rem;
-  aspect-ratio: 3/4;
-  background: rgba(117, 132, 156, 0.5);
+  width: 15rem;
   box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
   flex-shrink: 0;
   overflow: hidden;
-  background-image: ${(props) => (props.src ? `url(${props.src})` : 'none')};
-  background-size: cover;
-  background-position: top center;
+  background: rgba(117, 132, 156, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+`;
+
+const Placeholder = styled.div`
+  width: 13.5rem;
+  aspect-ratio: 3/4;
+  background: rgba(117, 132, 156, 0.5);
 `;
 
 const TitleText = styled.h3`
@@ -379,7 +446,7 @@ const ActionButton = styled(Button)`
     props.$danger &&
     `
     background-color: #ef4444;
-    color: white;
+    color: #fafaf8;
   `}
 `;
 
@@ -400,7 +467,7 @@ const AssignWrapper = styled.div`
 
 const AssignBtn = styled.button`
   background: #1a61c4;
-  color: white;
+  color: #fafaf8;
   border: none;
   border-radius: 0.5rem;
   padding: 0.5rem 1.2rem;
@@ -449,4 +516,47 @@ const ProgressBar = styled.div`
   background: #1a61c4;
   border-radius: 10rem;
   transition: width 0.5s ease-out;
+`;
+const DocApproveBtn = styled.button`
+  flex: 1;
+  padding: 0.6rem;
+  font-size: 1.2rem;
+  font-family: 'GMarket Sans';
+  font-weight: 300;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  background: #2f3d55;
+  color: #fafaf8;
+  transition: all 0.2s;
+  &:hover:not(:disabled) {
+    background: #1e2d42;
+  }
+  &:disabled {
+    background: #e2e8f0;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+`;
+
+const DocRejectBtn = styled.button`
+  flex: 1;
+  padding: 0.6rem;
+  font-size: 1.2rem;
+  font-family: 'GMarket Sans';
+  font-weight: 300;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  background: rgba(117, 132, 156, 0.3);
+  color: #0f172a;
+  transition: all 0.2s;
+  &:hover:not(:disabled) {
+    background: rgba(117, 132, 156, 0.5);
+  }
+  &:disabled {
+    background: #e2e8f0;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
 `;
