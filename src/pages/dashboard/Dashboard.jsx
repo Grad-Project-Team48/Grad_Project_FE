@@ -47,6 +47,7 @@ function Dashboard() {
     setDocuments,
     selectedDoc,
     isModalOpen,
+    isDownloading,
     setIsModalOpen,
     handleDocClick,
     handleRename,
@@ -124,7 +125,7 @@ function Dashboard() {
                 <Avatar
                   key={m.id}
                   $color={AVATAR_COLORS[i % AVATAR_COLORS.length]}
-                  title={m.user_name}
+                  data-tooltip={m.user_name}
                 >
                   {m.user_name?.[0] ?? '?'}
                 </Avatar>
@@ -275,6 +276,7 @@ function Dashboard() {
         docInfo={selectedDoc ?? {}}
         onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
         onDownload={handleDownload}
+        isDownloading={isDownloading}
         onDelete={handleDelete}
         onFavorite={handleFavorite}
         onRename={handleRename}

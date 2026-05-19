@@ -29,6 +29,7 @@ function DocumentInfo({
   docInfo,
   onOpenDoc,
   onDownload,
+  isDownloading,
   onDelete,
   onFavorite,
   onRename,
@@ -176,8 +177,12 @@ function DocumentInfo({
                 >
                   문서 열기
                 </ActionButton>
-                <ActionButton borderRadius="0.5rem" onClick={onDownload}>
-                  내보내기
+                <ActionButton
+                  borderRadius="0.5rem"
+                  onClick={onDownload}
+                  disabled={isDownloading}
+                >
+                  {isDownloading ? '내보내는 중...' : '내보내기'}
                 </ActionButton>
                 <ActionButton borderRadius="0.5rem" $danger onClick={onDelete}>
                   삭제
