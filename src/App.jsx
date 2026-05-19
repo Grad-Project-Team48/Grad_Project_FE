@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { useEffect } from 'react';
 import GlobalStyle from './styles/GlobalStyles';
 import Login from './pages/login/Login';
 import Signup from './pages/signup/Signup';
@@ -10,7 +11,12 @@ import NewDocument from './pages/newDocument/NewDocument';
 import RecentDocument from './pages/recent/RecentDocument';
 import DocumentViewer from './pages/documentViewer/DocumentViewer';
 import Trashed from './pages/trashed/Trashed';
-import MyReviews from './pages/myReviews/MyReviews'
+import Favorites from './pages/favorites/Favorites';
+import MyReviews from './pages/myReviews/MyReviews';
+import TeamManage from './pages/teamManage/TeamManage';
+import InvitationAccept from './pages/invitation/InvitationAccept';
+import { setOrganization } from './redux/slices/authSlice';
+import { getMyOrganizations } from './api/organization';
 
 const ProtectedRoute = ({ isLoggedIn, children }) => {
   if (!isLoggedIn) return <Navigate to="/" replace />;
@@ -20,6 +26,21 @@ const ProtectedRoute = ({ isLoggedIn, children }) => {
 function AppContent() {
   const auth = useSelector((state) => state.auth);
   const isLoggedIn = auth ? auth.isLoggedIn : false;
+  const dispatch = useDispatch();
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const fetchOrg = async () => {
+      try {
+        const res = await getMyOrganizations();
+        const active = res.data?.find((o) => o.is_active);
+        if (active) dispatch(setOrganization(active));
+      } catch (err) {
+        console.error('조직 로드 실패:', err);
+      }
+    };
+    fetchOrg();
+  }, [isLoggedIn]);
 
   return (
     <BrowserRouter>
@@ -40,6 +61,8 @@ function AppContent() {
           element={!isLoggedIn ? <Signup /> : <Navigate to="/recent" replace />}
         />
 
+        <Route path="/invitations/:token/accept" element={<InvitationAccept />} />
+
         <Route
           element={
             <ProtectedRoute isLoggedIn={isLoggedIn}>
@@ -49,8 +72,10 @@ function AppContent() {
         >
           <Route path="/recent" element={<RecentDocument />} />
           <Route path="/dashboard/:teamId" element={<Dashboard />} />
+          <Route path="/team/:orgId/manage" element={<TeamManage />} />
           <Route path="/reviews" element={<MyReviews />} />
           <Route path="/new-document" element={<NewDocument />} />
+          <Route path="/favorites" element={<Favorites />} />
           <Route path="/trashed" element={<Trashed />} />
         </Route>
 
