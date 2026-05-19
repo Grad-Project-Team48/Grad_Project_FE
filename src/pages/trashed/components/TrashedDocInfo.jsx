@@ -16,15 +16,27 @@ function TrashedDocInfo({ isOpen, onClose, docInfo, onRestore, onDelete }) {
 
           <ModalContent>
             <div className="modal-top">
-              <DocThumbnail />
+              <DocThumbnail>
+              {docInfo.thumbnail || docInfo.pages?.[0]?.image_key ? (
+                <img
+                  src={
+                    docInfo.thumbnail
+                      ? `http://localhost:9000/documents/${docInfo.thumbnail}`
+                      : `http://localhost:9000/documents/${docInfo.pages[0].image_key}`
+                  }
+                  alt={docInfo.title}
+                />
+              ) : (
+                <Placeholder />
+              )}
+            </DocThumbnail>
               <div className="info-text">
                 <div className="title-row">
-                  <h3>{docInfo.name || '문서이름'}</h3>
+                  <h3>{docInfo.title}</h3>
                 </div>
-                <p>팀: {docInfo.team || '팀 01'}</p>
-                <p>공유자: {docInfo.owner || '관리자'}</p>
-                <p>생성일: {docInfo.date || '2026.00.00'}</p>
-                <p>수정일: {docInfo.updateDate || '2026.00.00'}</p>
+                <p>팀: {docInfo.organization_name ?? '-'}</p>
+                <p>공유자: {docInfo.uploaded_by_name}</p>
+  
 
                 <ButtonGroup>
                   <ActionButton borderRadius="0.5rem" onClick={onRestore}>문서 복구</ActionButton>
@@ -55,9 +67,9 @@ const ModalOverlay = styled.div`
 `;
 
 const ModalContainer = styled.div`
-  background: white;
-  padding: 4rem;
+  background: #FAFAF8;
   width: 52rem;
+  padding: 2rem;
   position: relative;
 `;
 
@@ -76,7 +88,7 @@ const CloseButton = styled.button`
 const ModalContent = styled.div`
   .modal-top {
     display: flex;
-    gap: 4rem;
+    gap: 1rem;
     align-items: stretch;
     padding-bottom: 1rem;
     padding-top: 1rem;
@@ -113,11 +125,25 @@ const ModalContent = styled.div`
 `;
 
 const DocThumbnail = styled.div`
-  width: 16rem;
-  aspect-ratio: 3/4;
-  background: rgba(117, 132, 156, 0.5);
+  width: 15rem;
   box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
   flex-shrink: 0;
+  overflow: hidden;
+  background: rgba(117, 132, 156, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+`;
+
+const Placeholder = styled.div`
+  width: 13.5rem;
+  aspect-ratio: 3/4;
+  background: rgba(117, 132, 156, 0.5);
 `;
 
 const ButtonGroup = styled.div`

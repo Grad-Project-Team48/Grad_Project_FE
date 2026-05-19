@@ -3,6 +3,8 @@ import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import useOutsideClick from '../../hooks/useOutsideClick';
 import TrashedDocInfo from './components/TrashedDocInfo';
+import DocumentCard from '../../components/documents/DocumentCard';
+import DocumentGrid from '../../components/documents/DocumentGrid';
 import {
   getTrash,
   restoreDocument,
@@ -19,22 +21,20 @@ function Trashed() {
   const modalRef = useRef(null);
   useOutsideClick(modalRef, () => setIsModalOpen(false));
 
-  //   휴지통 목록 불러오기 api
- const fetchTrashed = useCallback(async () => {
-  setIsLoading(true);
-  try {
-    const response = await getTrash(); // data → response로 변경
-    const result = response?.data || response;
-    setDocuments(Array.isArray(result) ? result : []);
-  } catch (error) {
-    console.error('데이터를 불러오는데 실패했습니다.', error);
-    setDocuments([]);
-  } finally {
-    setIsLoading(false);
-  }
-}, []);
+  const fetchTrashed = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await getTrash();
+      const result = response?.data || response;
+      setDocuments(Array.isArray(result) ? result : []);
+    } catch (error) {
+      console.error('데이터를 불러오는데 실패했습니다.', error);
+      setDocuments([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
-  // useeffect 에서 따로 빼놔야 복구시키고 목록갱신할수있음
   useEffect(() => {
     fetchTrashed();
   }, []);
@@ -44,28 +44,24 @@ function Trashed() {
     setIsModalOpen(true);
   };
 
-  // 영구 삭제까지 남은 시간 계산
   const getRemainingDays = (deletedAt) => {
     if (!deletedAt) return '30일 남음';
     const deleteDate = new Date(deletedAt);
     const expireDate = new Date(deleteDate);
     expireDate.setDate(deleteDate.getDate() + 30);
-
-    const today = new Date();
-    const diffTime = expireDate - today;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
+    const diffDays = Math.ceil(
+      (expireDate - new Date()) / (1000 * 60 * 60 * 24),
+    );
     return `${diffDays}일`;
   };
 
-  // 복구
   const handleRestore = async (id) => {
     if (window.confirm('문서를 복구하시겠습니까?')) {
       try {
         await restoreDocument(id);
         setIsModalOpen(false);
-        fetchTrashed(); // 목록 갱신
-      } catch (err) {
+        fetchTrashed();
+      } catch {
         alert('복구 중 오류가 발생했습니다.');
       }
     }
@@ -76,59 +72,49 @@ function Trashed() {
       try {
         await permanentDeleteDocument(id);
         setIsModalOpen(false);
-        fetchTrashed(); // 목록 갱신
-      } catch (err) {
+        fetchTrashed();
+      } catch {
         alert('삭제 중 오류가 발생했습니다.');
       }
     }
   };
 
   return (
-    <>
-      <TrashedContainer>
-        <SectionHeader>
-          <Title>휴지통</Title>
-          <TrashedMsg>
-            삭제된 문서는 30일 이후 영구적으로 삭제됩니다.
-          </TrashedMsg>
-        </SectionHeader>
+    <TrashedContainer>
+      <SectionHeader>
+        <Title>휴지통</Title>
+        <TrashedMsg>삭제된 문서는 30일 이후 영구적으로 삭제됩니다.</TrashedMsg>
+      </SectionHeader>
 
-        <TrashedGrid>
-          {isLoading ? (
-            <StatusMsg>불러오는 중...</StatusMsg>
-          ) : documents.length === 0 ? (
-            <StatusMsg>휴지통이 비어있습니다.</StatusMsg>
-          ) : (
-            documents.map((doc) => (
-              <DocumentCard key={doc.id} onClick={() => handleDocClick(doc)}>
-                <DocThumbnail />
-                <DocInfo>
-                  <span className="name">{doc.name ?? doc.title}</span>
-                  {/* 삭제되기까지 남은 일수 */}
-                  <span className="expire-date">
-                    {getRemainingDays(doc.deleted_at)}
-                  </span>
-                </DocInfo>
-              </DocumentCard>
-            ))
-          )}
-        </TrashedGrid>
+      <DocumentGrid>
+        {isLoading ? (
+          <StatusMsg>불러오는 중...</StatusMsg>
+        ) : documents.length === 0 ? (
+          <StatusMsg>휴지통이 비어있습니다.</StatusMsg>
+        ) : (
+          documents.map((doc) => (
+            <DocumentCard
+              key={doc.id}
+              doc={doc}
+              onClick={() => handleDocClick(doc)}
+              subText={getRemainingDays(doc.deleted_at)}
+            />
+          ))
+        )}
+      </DocumentGrid>
 
-        {/* 모달 */}
-        <TrashedDocInfo
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          docInfo={selectedDoc || {}}
-          onRestore={() => handleRestore(selectedDoc?.id)}
-          onDelete={() => handlePermanentDelete(selectedDoc?.id)}
-        />
-      </TrashedContainer>
-    </>
+      <TrashedDocInfo
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        docInfo={selectedDoc || {}}
+        onRestore={() => handleRestore(selectedDoc?.id)}
+        onDelete={() => handlePermanentDelete(selectedDoc?.id)}
+      />
+    </TrashedContainer>
   );
 }
-export default Trashed;
 
-// 스타일 정의
+export default Trashed;
 
 const TrashedContainer = styled.div`
   display: flex;
@@ -167,30 +153,6 @@ const TrashedMsg = styled.p`
   white-space: nowrap;
 `;
 
-const TrashedGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
-  gap: 3.5rem;
-  overflow-y: auto;
-  padding: 3rem;
-  width: 100%;
-  max-width: 100.2rem;
-  height: 100%;
-  background: rgba(117, 132, 156, 0.03);
-  box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
-  border-radius: 0.5rem;
-
-  &::-webkit-scrollbar {
-    width: 0.6rem;
-    background: rgba(117, 132, 156, 0.2);
-    box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
-  }
-  &::-webkit-scrollbar-thumb {
-    border-radius: 100rem;
-    background: rgba(117, 132, 156, 0.5);
-  }
-`;
-
 const StatusMsg = styled.span`
   grid-column: 1 / -1;
   text-align: center;
@@ -198,38 +160,4 @@ const StatusMsg = styled.span`
   font-size: 2rem;
   font-weight: 300;
   color: #94a3b8;
-`;
-
-const DocumentCard = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-  cursor: pointer;
-`;
-
-const DocThumbnail = styled.div`
-  aspect-ratio: 3/4;
-  background: rgba(117, 132, 156, 0.1);
-  box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
-  transition: transform 0.2s;
-  &:hover {
-    transform: translateY(-4px);
-  }
-`;
-
-const DocInfo = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  text-align: right;
-  gap: 0.4rem;
-  font-weight: 300;
-  .name {
-    font-size: 1.6rem;
-    color: #0f172a;
-  }
-  .expire-date {
-    font-size: 1.2rem;
-    color: #94a3b8;
-  }
 `;
