@@ -31,6 +31,7 @@ function TeamManage() {
           getMyOrganizations(),
           getOrgMembers(orgId),
         ]);
+        console.log('멤버 데이터:', membersRes.data);
         const found = orgsRes.data?.find((o) => String(o.id) === String(orgId));
         setTeam(found ?? null);
         setMembers(membersRes.data ?? []);
@@ -58,11 +59,12 @@ function TeamManage() {
     }
   };
 
+
   const handleRemove = async (userId, userName) => {
     if (!window.confirm(`${userName}님을 팀에서 내보내시겠습니까?`)) return;
     try {
       await removeMember(orgId, userId);
-      setMembers((prev) => prev.filter((m) => m.id !== userId));
+      setMembers((prev) => prev.filter((m) => m.user_id !== userId)); // id → user_id
     } catch {
       alert('팀원 강퇴에 실패했습니다.');
     }
@@ -87,16 +89,18 @@ function TeamManage() {
             {members.length === 0 && <EmptyMsg>팀원이 없습니다.</EmptyMsg>}
             {members.map((member) => (
               <MemberRow key={member.id}>
-                <MemberAvatar>{member.name?.[0] ?? '?'}</MemberAvatar>
+                <MemberAvatar>{member.user_name?.[0] ?? '?'}</MemberAvatar>
                 <MemberInfo>
-                  <span className="name">{member.name}</span>
-                  <span className="email">{member.email}</span>
+                  <span className="name">{member.user_name}</span>
+                  <span className="email">{member.user_email}</span>
                 </MemberInfo>
                 <RoleBadge $role={member.role}>
                   {member.role === 'admin' ? '관리자' : '멤버'}
                 </RoleBadge>
                 {isAdmin && member.role !== 'admin' && (
-                  <RemoveBtn onClick={() => handleRemove(member.id, member.name)}>
+                  <RemoveBtn
+                    onClick={() => handleRemove(member.user_id, member.user_name)}
+                  >
                     내보내기
                   </RemoveBtn>
                 )}
@@ -121,7 +125,11 @@ function TeamManage() {
                 {isInviting ? '발송 중...' : '초대하기'}
               </InviteBtn>
             </InviteRow>
-            {inviteMsg && <InviteMsg $isError={inviteMsg.includes('실패')}>{inviteMsg}</InviteMsg>}
+            {inviteMsg && (
+              <InviteMsg $isError={inviteMsg.includes('실패')}>
+                {inviteMsg}
+              </InviteMsg>
+            )}
           </Card>
         )}
       </Content>
@@ -199,7 +207,9 @@ const MemberRow = styled.div`
   padding: 1rem;
   border-radius: 0.5rem;
   transition: background 0.2s;
-  &:hover { background: rgba(117, 132, 156, 0.05); }
+  &:hover {
+    background: rgba(117, 132, 156, 0.05);
+  }
 `;
 
 const MemberAvatar = styled.div`
@@ -221,8 +231,16 @@ const MemberInfo = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  .name { font-size: 1.4rem; color: #0f172a; font-weight: 300; }
-  .email { font-size: 1.2rem; color: #94a3b8; font-weight: 300; }
+  .name {
+    font-size: 1.4rem;
+    color: #0f172a;
+    font-weight: 300;
+  }
+  .email {
+    font-size: 1.2rem;
+    color: #94a3b8;
+    font-weight: 300;
+  }
 `;
 
 const RoleBadge = styled.span`
@@ -230,8 +248,11 @@ const RoleBadge = styled.span`
   font-weight: 300;
   padding: 0.3rem 0.8rem;
   border-radius: 10rem;
-  background: ${(props) => props.$role === 'admin' ? 'rgba(26, 97, 196, 0.1)' : 'rgba(117, 132, 156, 0.1)'};
-  color: ${(props) => props.$role === 'admin' ? '#1a61c4' : '#94a3b8'};
+  background: ${(props) =>
+    props.$role === 'admin'
+      ? 'rgba(26, 97, 196, 0.1)'
+      : 'rgba(117, 132, 156, 0.1)'};
+  color: ${(props) => (props.$role === 'admin' ? '#1a61c4' : '#94a3b8')};
 `;
 
 const RemoveBtn = styled.button`
@@ -245,7 +266,10 @@ const RemoveBtn = styled.button`
   font-family: 'GMarket Sans';
   cursor: pointer;
   transition: all 0.2s;
-  &:hover { background: #ef4444; color: white; }
+  &:hover {
+    background: #ef4444;
+    color: white;
+  }
 `;
 
 const InviteRow = styled.div`
@@ -263,8 +287,12 @@ const InviteInput = styled.input`
   border-radius: 0.5rem;
   outline: none;
   color: #0f172a;
-  &:focus { border-color: #1a61c4; }
-  &::placeholder { color: #94a3b8; }
+  &:focus {
+    border-color: #1a61c4;
+  }
+  &::placeholder {
+    color: #94a3b8;
+  }
 `;
 
 const InviteBtn = styled.button`
@@ -279,15 +307,21 @@ const InviteBtn = styled.button`
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.2s;
-  &:hover:not(:disabled) { background: #1450a3; }
-  &:disabled { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+  &:hover:not(:disabled) {
+    background: #1450a3;
+  }
+  &:disabled {
+    background: #e2e8f0;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
 `;
 
 const InviteMsg = styled.p`
   margin: 1rem 0 0;
   font-size: 1.2rem;
   font-weight: 300;
-  color: ${(props) => props.$isError ? '#ef4444' : '#22c55e'};
+  color: ${(props) => (props.$isError ? '#ef4444' : '#22c55e')};
 `;
 
 const EmptyMsg = styled.p`
