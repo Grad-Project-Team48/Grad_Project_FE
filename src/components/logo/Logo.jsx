@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import EyesOpen from '../../assets/icon_eyes_open_2.svg';
 import EyesShut from '../../assets/icon_eyes_shut_2.svg';
 
-export default function Logo({ className = '' }) {
+export default function Logo({ className = '', size = 34}) {
   const [isAnimated, setIsAnimated] = useState(false);
 
   useEffect(() => {
@@ -10,7 +10,7 @@ export default function Logo({ className = '' }) {
     return () => clearTimeout(timer);
   }, []);
 
-  const FONT_SIZE = 34;
+  const FONT_SIZE = size;
 
   const containerStyle = {
     display: 'inline-flex',
