@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import styled from 'styled-components';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import styled from 'styled-components';
 import DocHeader from './components/DocHeader';
 import DocSidebar from './components/DocSidebar';
 import PageCanvas from './components/PageCanvas';
@@ -20,6 +21,7 @@ import {
   getPiiRegions,
   deletePiiRegion,
   addPiiRegion,
+  assignReviewer,
 } from '../../api/documents';
 
 function DocumentViewer() {
@@ -113,6 +115,28 @@ function DocumentViewer() {
     }
   };
 
+  const handleModeChange = async (newMode) => {
+    if (!newMode) {
+      setIsReviewMode(false);
+      return;
+    }
+    if (docData?.status === 'reviewing') {
+      setIsReviewMode(true);
+      return;
+    }
+    if (docData?.status === 'detected') {
+      if (!window.confirm('검수를 시작하시겠습니까?')) return;
+      try {
+        await assignReviewer(id, user.id);
+        setDocData((prev) => ({ ...prev, status: 'reviewing' }));
+        setIsReviewMode(true);
+      } catch {
+        alert('검수 시작에 실패했습니다.');
+      }
+      return;
+    }
+    alert('검수를 시작할 수 없는 상태입니다.');
+  };
   const totalPages = docData?.page_count || 0;
   const currentPageObj = docData?.pages?.find(
     (p) => p.page_number === currentPage,
@@ -242,6 +266,7 @@ function DocumentViewer() {
             onNextPage={() =>
               setCurrentPage((prev) => Math.min(prev + 1, totalPages))
             }
+            onModeChange={handleModeChange}
           />
         </ViewerContent>
         {isReviewMode && (

@@ -522,6 +522,11 @@ const ProgressBar = styled.div`
   border-radius: 10rem;
   transition: width 0.5s ease-out;
 `;
+const DocBtnGroup = styled.div`
+  display: flex;
+  gap: 0.8rem;
+  margin-top: 0.5rem;
+`;
 const DocApproveBtn = styled.button`
   flex: 1;
   padding: 0.6rem;
