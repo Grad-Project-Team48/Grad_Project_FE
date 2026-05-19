@@ -209,7 +209,6 @@ function DocumentViewer() {
             </DocumentWrapper>
           </WorkSpace>
 
-
           {/* 페이지 이동 버튼 */}
           <PageNavButtons>
             <PageNavBtn
@@ -228,10 +227,7 @@ function DocumentViewer() {
               }
               disabled={currentPage >= totalPages}
             >
-              <img
-                src={ToggleBtn}
-                alt="다음"
-              />
+              <img src={ToggleBtn} alt="다음" />
             </PageNavBtn>
           </PageNavButtons>
           <ControlBar
@@ -259,6 +255,7 @@ function DocumentViewer() {
             maskingType={maskingType}
             onMaskingChange={setMaskingType}
             currentPage={currentPage}
+            isLocked={isCurrentPageLocked}
           />
         )}
       </MainBody>
@@ -297,7 +294,7 @@ const ViewerContent = styled.main`
   flex: 1;
   background-color: #fafaf8;
   display: flex;
-  flex-direction: row; 
+  flex-direction: row;
   /* justify-content: center; */
   align-items: center;
   position: relative;

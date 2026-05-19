@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useSelector } from 'react-redux';
 import styled from 'styled-components';
+import { useSelector } from 'react-redux';
 import IconDrag from '../../../assets/icon_drag.svg';
 import IconClick from '../../../assets/icon_click.svg';
 import {
@@ -19,13 +19,13 @@ function ReviewSidebar({
   maskingType,
   onMaskingChange,
   currentPage,
+  isLocked,
 }) {
-  const organization = useSelector((state) => state.auth.organization);
-  const isAdmin = organization?.my_role === 'admin';
-
   const [checkedPages, setCheckedPages] = useState({});
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const organization = useSelector((state) => state.auth.organization);
+  const isAdmin = organization?.my_role === 'admin';
 
   const totalPages = pages?.length || 0;
   const checkedCount = Object.values(checkedPages).filter(Boolean).length;
@@ -48,13 +48,13 @@ function ReviewSidebar({
         console.error('진행률 로드 실패:', err);
       }
     };
-
     fetchProgress();
     const interval = setInterval(fetchProgress, 5000);
     return () => clearInterval(interval);
   }, [docId]);
 
   const handleCheck = async (pageNumber) => {
+    if (isLocked) return;
     try {
       const res = await togglePageComplete(docId, pageNumber);
       const reviewed = res.data?.progress?.reviewed_page_numbers || [];
@@ -63,7 +63,7 @@ function ReviewSidebar({
         updated[p] = true;
       });
       setCheckedPages(updated);
-    } catch (err) {
+    } catch {
       alert('저장에 실패했습니다.');
     }
   };
@@ -80,7 +80,7 @@ function ReviewSidebar({
     try {
       await submitReview(docId, status, comment);
       alert(status === 'approved' ? '승인되었습니다.' : '반려되었습니다.');
-    } catch (err) {
+    } catch {
       alert('처리에 실패했습니다.');
     } finally {
       setIsSubmitting(false);
@@ -90,24 +90,24 @@ function ReviewSidebar({
   return (
     <SidebarContainer $isOpen={isOpen}>
       <ToggleBtn onClick={onToggle}>{isOpen ? '›' : '‹'}</ToggleBtn>
-
       <SidebarContent>
-        {/* 도구 섹션 */}
         <Section>
           <SectionTitle>도구</SectionTitle>
           <ToolRow>
             <ToolBtn
               $active={activeTool === 'select'}
-              onClick={() => onToolChange('select')}
+              onClick={() => !isLocked && onToolChange('select')}
               title="선택 도구"
+              $isLocked={isLocked}
             >
               <img src={IconClick} alt="선택" />
               <span>선택</span>
             </ToolBtn>
             <ToolBtn
               $active={activeTool === 'draw'}
-              onClick={() => onToolChange('draw')}
+              onClick={() => !isLocked && onToolChange('draw')}
               title="영역 추가"
+              $isLocked={isLocked}
             >
               <img src={IconDrag} alt="영역 추가" />
               <span>추가</span>
@@ -117,7 +117,6 @@ function ReviewSidebar({
 
         <SectionDivider />
 
-        {/* 검수 진행 */}
         <Section>
           <PageList>
             {pages
@@ -129,6 +128,7 @@ function ReviewSidebar({
                     id={`page-${page.page_number}`}
                     checked={!!checkedPages[page.page_number]}
                     onChange={() => handleCheck(page.page_number)}
+                    disabled={isLocked}
                   />
                   <label htmlFor={`page-${page.page_number}`}>
                     <p>pg.{page.page_number} 검수 완료</p>
@@ -137,7 +137,6 @@ function ReviewSidebar({
               ))}
           </PageList>
           <SectionDivider />
-
           <Header>
             <SectionTitle>검수 진행율</SectionTitle>
             <Progress>{progress}%</Progress>
@@ -187,7 +186,6 @@ const SidebarContainer = styled.div`
   position: relative;
   flex-shrink: 0;
   overflow: visible;
-  position: relative;
 `;
 
 const ToggleBtn = styled.button`
@@ -222,7 +220,6 @@ const SidebarContent = styled.div`
   flex-shrink: 0;
   overflow-y: auto;
   height: 100%;
-
   &::-webkit-scrollbar {
     width: 0.4rem;
   }
@@ -274,9 +271,9 @@ const ToolBtn = styled.button`
   border-radius: 0.5rem;
   background: ${(props) =>
     props.$active ? 'rgba(26, 97, 196, 0.1)' : 'transparent'};
-  cursor: pointer;
+  cursor: ${(props) => (props.$isLocked ? 'not-allowed' : 'pointer')};
+  opacity: ${(props) => (props.$isLocked ? 0.5 : 1)};
   transition: all 0.2s;
-
   img {
     width: 2rem;
   }
@@ -286,7 +283,7 @@ const ToolBtn = styled.button`
     font-weight: 300;
     color: ${(props) => (props.$active ? '#1a61c4' : '#0f172a')};
   }
-  &:hover {
+  &:hover:not(:disabled) {
     background: rgba(26, 97, 196, 0.08);
   }
 `;
@@ -325,11 +322,9 @@ const PageList = styled.div`
   gap: 0.8rem;
   max-height: 30vh;
   overflow-y: auto;
-
   p {
     font-weight: 500;
   }
-
   &::-webkit-scrollbar {
     width: 0.3rem;
   }
@@ -354,8 +349,9 @@ const PageItem = styled.div`
 const Checkbox = styled.input`
   width: 1.5rem;
   height: 1.5rem;
-  cursor: pointer;
+  cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
   accent-color: #1a61c4;
+  opacity: ${(props) => (props.disabled ? 0.5 : 1)};
 `;
 
 const BtnGroup = styled.div`
@@ -376,7 +372,7 @@ const ApproveBtn = styled.button`
   color: ${(props) => (props.disabled ? '#94a3b8' : 'white')};
   transition: all 0.2s;
   &:hover:not(:disabled) {
-    background: #2f3d55;
+    background: #1450a3;
   }
 `;
 
@@ -393,7 +389,7 @@ const RejectBtn = styled.button`
   color: ${(props) => (props.disabled ? '#94a3b8' : 'white')};
   transition: all 0.2s;
   &:hover:not(:disabled) {
-    background: rgba(117, 132, 156, 0.3);
+    background: #dc2626;
   }
 `;
 

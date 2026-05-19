@@ -42,7 +42,7 @@ export function useCollaboration(docId) {
 
     let socket;
     try {
-      socket = io(SOCKET_URL, { auth: { token: accessToken } });
+      socket = io(SOCKET_URL, { auth: { token: localStorage.getItem('accessToken')  } });
       socketRef.current = socket;
     } catch (err) {
       console.error('소켓 연결 실패:', err);

@@ -20,16 +20,16 @@ function ReviewCanvas({
   onAddRegion,
   activeTool,
   maskingType,
-  cursors, // 다른 사람 커서
-  onCursorMove, // 커서 이동 전송
-  isLocked, // 현재 페이지 락 여부
-  lockedBy, // 락을 건 사람
+  cursors,
+  onCursorMove,
+  isLocked,
+  lockedBy,
 }) {
   const canvasRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState(null);
   const [dragCurrent, setDragCurrent] = useState(null);
-  const [typePopup, setTypePopup] = useState(null); // { x, y, normBox }
+  const [typePopup, setTypePopup] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState(null);
 
   const mainImageUrl = getImageUrl(currentPageObj?.image_key);
@@ -43,8 +43,9 @@ function ReviewCanvas({
   };
 
   const handleMouseDown = (e) => {
+    if (isLocked) return;
     if (activeTool !== 'draw') return;
-    if (typePopup) return; // 팝업 열려있으면 무시
+    if (typePopup) return;
     e.preventDefault();
     const coords = getNormCoords(e);
     setDragStart(coords);
@@ -52,17 +53,18 @@ function ReviewCanvas({
     setIsDragging(true);
     setSelectedRegion(null);
   };
+
   const handleMouseMove = (e) => {
+    if (isLocked) return;
     if (!isDragging || activeTool !== 'draw') return;
     e.preventDefault();
     setDragCurrent(getNormCoords(e));
-
-    // 커서 위치 전달
     const coords = getNormCoords(e);
     onCursorMove?.(coords.x, coords.y);
   };
 
   const handleMouseUp = (e) => {
+    if (isLocked) return;
     if (!isDragging || activeTool !== 'draw') return;
     setIsDragging(false);
 
@@ -72,7 +74,6 @@ function ReviewCanvas({
     const w = Math.abs(end.x - dragStart.x);
     const h = Math.abs(end.y - dragStart.y);
 
-    // 너무 작은 영역 무시
     if (w < 0.01 || h < 0.01) {
       setDragStart(null);
       setDragCurrent(null);
@@ -107,12 +108,12 @@ function ReviewCanvas({
   };
 
   const handleRegionClick = (e, region) => {
+    if (isLocked) return;
     if (activeTool !== 'select') return;
     e.stopPropagation();
     setSelectedRegion(region.id === selectedRegion ? null : region.id);
   };
 
-  // 드래그 중 미리보기 박스 계산
   const previewBox =
     isDragging && dragStart && dragCurrent
       ? {
@@ -127,6 +128,7 @@ function ReviewCanvas({
     <Canvas
       $ratio={aspectRatio}
       $tool={activeTool}
+      $isLocked={isLocked}
       ref={canvasRef}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -137,7 +139,6 @@ function ReviewCanvas({
       )}
 
       <DetectionOverlay>
-        {/* 기존 PII 영역 */}
         {currentPageObj &&
           piiRegions.map((region) => (
             <PiiBox
@@ -149,10 +150,11 @@ function ReviewCanvas({
               $grade={region.confidence_grade}
               $selected={selectedRegion === region.id}
               $tool={activeTool}
+              $isLocked={isLocked}
               onClick={(e) => handleRegionClick(e, region)}
             >
               <span className="pii-label">{getPiiLabel(region.pii_type)}</span>
-              {selectedRegion === region.id && (
+              {selectedRegion === region.id && !isLocked && (
                 <RegionToolbar>
                   <RegionToolBtn
                     onClick={(e) => {
@@ -168,7 +170,6 @@ function ReviewCanvas({
             </PiiBox>
           ))}
 
-        {/* 드래그 미리보기 */}
         {previewBox && (
           <PreviewBox
             style={{
@@ -180,13 +181,10 @@ function ReviewCanvas({
           />
         )}
       </DetectionOverlay>
-      {/* PII 타입 선택 팝업 */}
+
       {typePopup && (
         <TypePopup
-          style={{
-            left: `${typePopup.x}px`,
-            top: `${typePopup.y}px`,
-          }}
+          style={{ left: `${typePopup.x}px`, top: `${typePopup.y}px` }}
         >
           <TypePopupTitle>개인정보 유형 선택</TypePopupTitle>
           <TypeGrid>
@@ -206,15 +204,11 @@ function ReviewCanvas({
         </TypePopup>
       )}
 
-      {/* 다른 사람 커서 오버레이 */}
       <CursorOverlay>
         {Object.entries(cursors ?? {}).map(([userId, cursor]) => (
           <OtherCursor
             key={userId}
-            style={{
-              left: `${cursor.x * 100}%`,
-              top: `${cursor.y * 100}%`,
-            }}
+            style={{ left: `${cursor.x * 100}%`, top: `${cursor.y * 100}%` }}
           >
             <CursorDot />
             <CursorLabel>{cursor.userName}</CursorLabel>
@@ -222,7 +216,6 @@ function ReviewCanvas({
         ))}
       </CursorOverlay>
 
-      {/* 락(lock) 오버레이 */}
       {isLocked && (
         <LockOverlay>
           <LockMsg>🔒 {lockedBy}님이 검수 중입니다</LockMsg>
@@ -243,7 +236,12 @@ const Canvas = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: ${(props) => (props.$tool === 'draw' ? 'crosshair' : 'default')};
+  cursor: ${(props) =>
+    props.$isLocked
+      ? 'not-allowed'
+      : props.$tool === 'draw'
+        ? 'crosshair'
+        : 'default'};
   user-select: none;
   img {
     pointer-events: none;
@@ -278,9 +276,14 @@ const PiiBox = styled.div.attrs((props) => ({
   }
   background: ${(props) =>
     props.$selected ? 'rgba(239, 68, 68, 0.1)' : 'none'};
-  pointer-events: auto;
+  pointer-events: ${(props) => (props.$isLocked ? 'none' : 'auto')};
   transition: background 0.2s;
-  cursor: ${(props) => (props.$tool === 'select' ? 'pointer' : 'crosshair')};
+  cursor: ${(props) =>
+    props.$isLocked
+      ? 'not-allowed'
+      : props.$tool === 'select'
+        ? 'pointer'
+        : 'crosshair'};
 
   &:hover {
     background: ${(props) => getConfidenceColor(props.$grade)}26;
@@ -393,7 +396,6 @@ const TypeCancelBtn = styled.button`
   }
 `;
 
-// 실시간 협업 관련 스타일 추가
 const CursorOverlay = styled.div`
   position: absolute;
   top: 0;
