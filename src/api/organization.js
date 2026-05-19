@@ -1,3 +1,4 @@
+import api from './axios';
 // ── 조직 ──────────────────────────────────────────────────────
 
 /** 내가 속한 팀 목록 */
@@ -16,8 +17,7 @@ export const createOrganization = (name) =>
   api.post('/api/v1/organizations/', { name });
 
 /** 팀원 초대 */
-export const inviteMember
- = (orgId, email) =>
+export const inviteMember = (orgId, email) =>
   api.post(`/api/v1/organizations/${orgId}/invite/`, { email });
 
 /** 초대 정보 확인 */
