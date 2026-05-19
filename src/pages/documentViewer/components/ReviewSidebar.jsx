@@ -54,18 +54,39 @@ function ReviewSidebar({
   }, [docId]);
 
   const handleCheck = async (pageNumber) => {
-  if (isLocked) return;
-  try {
-    const res = await togglePageComplete(docId, pageNumber);
-    const res2 = await getReviewProgress(docId);
-    const checked = res2.data?.reviewed_page_numbers || [];
-    const updated = {};
-    checked.forEach((p) => { updated[p] = true; });
-    setCheckedPages(updated);
-  } catch {
-    alert('저장에 실패했습니다.');
-  }
-};
+    if (isLocked) return;
+    try {
+      const res = await togglePageComplete(docId, pageNumber);
+      const res2 = await getReviewProgress(docId);
+      const checked = res2.data?.reviewed_page_numbers || [];
+      const updated = {};
+      checked.forEach((p) => {
+        updated[p] = true;
+      });
+      setCheckedPages(updated);
+    } catch {
+      alert('저장에 실패했습니다.');
+    }
+  };
+  
+  const handleSubmit = async (status) => {
+    if (!isAllChecked) return;
+    if (
+      !window.confirm(
+        status === 'approved' ? '승인하시겠습니까?' : '반려하시겠습니까?',
+      )
+    )
+      return;
+    setIsSubmitting(true);
+    try {
+      await submitReview(docId, status, comment);
+      alert(status === 'approved' ? '승인되었습니다.' : '반려되었습니다.');
+    } catch {
+      alert('처리에 실패했습니다.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <SidebarContainer $isOpen={isOpen}>
