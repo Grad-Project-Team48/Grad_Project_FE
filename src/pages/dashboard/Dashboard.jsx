@@ -1,52 +1,66 @@
 import React, { useRef, useState, useEffect } from 'react';
 import styled, { keyframes, css } from 'styled-components';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import useOutsideClick from '../../hooks/useOutsideClick';
 import Dropdown from '../../components/Dropdown';
-import DocumentInfo from '../../components/DocumentInfo';
+import DocumentInfo from '../../components/documents/DocumentInfo';
+import DocumentCard from '../../components/documents/DocumentCard';
+import { useDocActions } from '../../hooks/useDocActions';
 import ToggleIcon from '../../assets/btn_toggle.svg';
 import PlusIcon from '../../assets/icon_plus.svg';
-import {
-  getDashboardStats,
-  getDocuments,
-  deleteDocument,
-  updateDocument,
-  getDocumentDownloadUrl,
-} from '../../api/documents';
+import { getDashboardStats, getDocuments } from '../../api/documents';
+import { getOrgMembers } from '../../api/organization';
+
+const STATUS_MAP = {
+  전체: undefined,
+  검수중: 'reviewing',
+  검수완료: 'approved',
+};
+const SORT_MAP = {
+  최신순: '-created_at',
+  오래된순: 'created_at',
+  이름순: 'title',
+};
+const AVATAR_COLORS = ['#1a61c4', '#8b5cf6', '#22c55e', '#f59e0b', '#ef4444'];
 
 function Dashboard() {
-  const { teamId } = useParams();
   const navigate = useNavigate();
+  const activeOrg = useSelector((state) => state.auth.organization);
 
-  // ── 상태 ──────────────────────────────────────────────────────
   const [stats, setStats] = useState(null);
-  const [documents, setDocuments] = useState([]);
+  const [members, setMembers] = useState([]);
   const [isStatsLoading, setIsStatsLoading] = useState(true);
   const [isDocsLoading, setIsDocsLoading] = useState(true);
-                                                                                                                                                                                                                                                                                                                                                                                                                                              
   const [filterStatus, setFilterStatus] = useState('전체');
   const [sortOrder, setSortOrder] = useState('최신순');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isSortOpen, setIsSortOpen] = useState(false);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedDoc, setSelectedDoc] = useState(null);
-
   const filterRef = useRef(null);
   const sortRef = useRef(null);
-
   useOutsideClick(filterRef, () => setIsFilterOpen(false));
   useOutsideClick(sortRef, () => setIsSortOpen(false));
 
-  // ── API 호출 ──────────────────────────────────────────────────
+  const {
+    documents,
+    setDocuments,
+    selectedDoc,
+    isModalOpen,
+    setIsModalOpen,
+    handleDocClick,
+    handleRename,
+    handleDelete,
+    handleFavorite,
+    handleDownload,
+  } = useDocActions();
 
-  // 대시보드 통계
   useEffect(() => {
     const fetchStats = async () => {
       setIsStatsLoading(true);
       try {
         const res = await getDashboardStats();
-        setStats(res);
+        setStats(res.data?.data || res.data);
       } catch (err) {
         console.error('통계 불러오기 실패:', err);
       } finally {
@@ -54,37 +68,34 @@ function Dashboard() {
       }
     };
     fetchStats();
-  }, []);
+  }, [activeOrg?.id]);
 
-  // 공유된 문서 목록 (필터/정렬 변경 시 재호출)
+  useEffect(() => {
+    if (!activeOrg?.id) return;
+    const fetchMembers = async () => {
+      try {
+        const res = await getOrgMembers(activeOrg.id);
+        setMembers(res.data ?? []);
+      } catch (err) {
+        console.error('팀원 불러오기 실패:', err);
+      }
+    };
+    fetchMembers();
+  }, [activeOrg?.id]);
+
   useEffect(() => {
     const fetchDocuments = async () => {
       setIsDocsLoading(true);
-
-      // filterStatus → API params 변환
-      const statusMap = {
-        전체: undefined,
-        검수중: 'reviewing',
-        검수완료: 'completed',
-      };
-      // sortOrder → API params 변환
-      const sortMap = {
-        최신순: '-created_at',
-        오래된순: 'created_at',
-        이름순: 'title',
-      };
-
       try {
         const res = await getDocuments({
-          status: statusMap[filterStatus],
-          ordering: sortMap[sortOrder],
+          status: STATUS_MAP[filterStatus],
+          ordering: SORT_MAP[sortOrder],
         });
-        console.log('docs res:', res); // 응답 구조 확인용 - 확인 후 삭제
-        const list = Array.isArray(res)
-          ? res
-          : Array.isArray(res?.results)
-            ? res.results
-            : [];
+        const list = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.results)
+            ? res.data.results
+            : (res.data?.data ?? []);
         setDocuments(list);
       } catch (err) {
         console.error('문서 목록 불러오기 실패:', err);
@@ -95,73 +106,35 @@ function Dashboard() {
     fetchDocuments();
   }, [filterStatus, sortOrder]);
 
-  // ── 핸들러 ────────────────────────────────────────────────────
-  const handleDocClick = (doc) => {
-    setSelectedDoc(doc);
-    setIsModalOpen(true);
-  };
-
-  const handleRename = (docId, newTitle) => {
-    setDocuments((prev) =>
-      prev.map((d) => (d.id === docId ? { ...d, title: newTitle } : d)),
-    );
-    setSelectedDoc((prev) => ({ ...prev, title: newTitle }));
-  };
-
-  const handleDelete = async () => {
-    if (!window.confirm('문서를 휴지통으로 이동하시겠습니까?')) return;
-    try {
-      await deleteDocument(selectedDoc.id);
-      setDocuments((prev) => prev.filter((d) => d.id !== selectedDoc.id));
-      setIsModalOpen(false);
-    } catch (err) {
-      alert('삭제에 실패했습니다.');
-    }
-  };
-
-  const handleFavorite = async () => {
-    try {
-      const newStatus = !selectedDoc.is_favorite;
-      await updateDocument(selectedDoc.id, { is_favorite: newStatus });
-      setSelectedDoc({ ...selectedDoc, is_favorite: newStatus });
-      setDocuments((prev) =>
-        prev.map((d) =>
-          d.id === selectedDoc.id ? { ...d, is_favorite: newStatus } : d,
-        ),
-      );
-    } catch (err) {
-      alert('즐겨찾기 변경에 실패했습니다.');
-    }
-  };
-
-  const handleDownload = async () => {
-    try {
-      const res = await getDocumentDownloadUrl(selectedDoc.id);
-      window.open(res.data.url, '_blank');
-    } catch (err) {
-      alert('다운로드에 실패했습니다.');
-    }
-  };
-
-  // ── 통계 값 안전하게 추출 ──────────────────────────────────────
-  const percent = stats?.completion_rate ?? stats?.percent ?? 0;
   const total = stats?.total ?? 0;
-  const waiting = stats?.waiting ?? 0;
-  const processing = stats?.processing ?? 0;
-  const completed = stats?.completed ?? 0;
+  const waiting = stats?.pending ?? 0;
+  const processing = stats?.reviewing ?? 0;
+  const completed = stats?.approved ?? 0;
+  const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
 
   return (
     <DashboardContainer>
-      {/* --- 상단 현황 섹션 --- */}
       <ProgressSection>
         <SectionHeader>
           <Title>대시보드</Title>
           <TeamInfo>
-            <span>{stats?.team_name ?? ''}</span>
-            <div className="member-avatars" />
+            <span>{activeOrg?.name ?? '-'}</span>
+            <AvatarGroup>
+              {members.slice(0, 5).map((m, i) => (
+                <Avatar
+                  key={m.id}
+                  $color={AVATAR_COLORS[i % AVATAR_COLORS.length]}
+                  title={m.user_name}
+                >
+                  {m.user_name?.[0] ?? '?'}
+                </Avatar>
+              ))}
+              {members.length > 5 && (
+                <AvatarMore>+{members.length - 5}</AvatarMore>
+              )}
+            </AvatarGroup>
           </TeamInfo>
         </SectionHeader>
-
         <ProgressBox>
           {isStatsLoading ? (
             <ProgressBody>
@@ -207,12 +180,10 @@ function Dashboard() {
         </ProgressBox>
       </ProgressSection>
 
-      {/* --- 하단 문서 섹션 --- */}
       <DocumentSection>
         <SectionHeader>
           <Title>공유된 문서</Title>
           <FilterGroup>
-            {/* 상태 필터 */}
             <FilterWrapper ref={filterRef}>
               <FilterBtn onClick={() => setIsFilterOpen(!isFilterOpen)}>
                 <span>{filterStatus}</span>
@@ -224,22 +195,20 @@ function Dashboard() {
               </FilterBtn>
               {isFilterOpen && (
                 <Dropdown width="12rem" right="0" top="4rem">
-                  {['전체', '검수중', '검수완료'].map((status) => (
+                  {['전체', '검수중', '검수완료'].map((s) => (
                     <FilterItem
-                      key={status}
+                      key={s}
                       onClick={() => {
-                        setFilterStatus(status);
+                        setFilterStatus(s);
                         setIsFilterOpen(false);
                       }}
                     >
-                      {status}
+                      {s}
                     </FilterItem>
                   ))}
                 </Dropdown>
               )}
             </FilterWrapper>
-
-            {/* 정렬 필터 */}
             <FilterWrapper ref={sortRef}>
               <FilterBtn onClick={() => setIsSortOpen(!isSortOpen)}>
                 <span>{sortOrder}</span>
@@ -251,15 +220,15 @@ function Dashboard() {
               </FilterBtn>
               {isSortOpen && (
                 <Dropdown width="12rem" right="0" top="4rem">
-                  {['이름순', '최신순', '오래된순'].map((order) => (
+                  {['이름순', '최신순', '오래된순'].map((o) => (
                     <FilterItem
-                      key={order}
+                      key={o}
                       onClick={() => {
-                        setSortOrder(order);
+                        setSortOrder(o);
                         setIsSortOpen(false);
                       }}
                     >
-                      {order}
+                      {o}
                     </FilterItem>
                   ))}
                 </Dropdown>
@@ -270,73 +239,56 @@ function Dashboard() {
 
         <DocumentBody>
           <DocumentGrid>
-            {/* 새 문서 카드 */}
-            <DocumentCard onClick={() => navigate('/new-document')}>
-              <NewDocumentCard>
-                <img
-                  src={PlusIcon}
-                  alt="add new document"
-                  className="plus-icon"
-                />
-              </NewDocumentCard>
-              <DocInfo>
+            <NewDocCard onClick={() => navigate('/new-document')}>
+              <NewThumb>
+                <img src={PlusIcon} alt="새 문서" className="plus-icon" />
+              </NewThumb>
+              <NewInfo>
                 <span className="name">새 문서</span>
-              </DocInfo>
-            </DocumentCard>
+              </NewInfo>
+            </NewDocCard>
 
-            {/* 문서 목록: 로딩 중이면 스켈레톤 */}
             {isDocsLoading
               ? Array.from({ length: 8 }).map((_, i) => (
-                  <DocumentCard key={`skeleton-${i}`}>
+                  <SkeletonCard key={`skeleton-${i}`}>
                     <SkeletonThumbnail />
                     <DocInfo>
                       <SkeletonLine width="80%" height="1.4rem" />
                       <SkeletonLine width="50%" height="1.2rem" />
                     </DocInfo>
-                  </DocumentCard>
+                  </SkeletonCard>
                 ))
               : documents.map((doc) => (
                   <DocumentCard
                     key={doc.id}
+                    doc={doc}
                     onClick={() => handleDocClick(doc)}
-                  >
-                    <DocThumbnail />
-                    <DocInfo>
-                      <span className="name">{doc.title ?? doc.name}</span>
-                      <span className="date">{doc.updated_at ?? doc.date}</span>
-                    </DocInfo>
-                  </DocumentCard>
+                  />
                 ))}
-
-            {/* 문서 정보 모달 */}
-            <DocumentInfo
-              isOpen={isModalOpen}
-              onClose={() => setIsModalOpen(false)}
-              docInfo={selectedDoc ?? {}}
-              onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
-              onDownload={handleDownload}
-              onDelete={handleDelete}
-              onFavorite={handleFavorite}
-              onRename={handleRename}
-              onAssignReviewer={() => console.log('검수자 배정')}
-            />
           </DocumentGrid>
         </DocumentBody>
       </DocumentSection>
+
+      <DocumentInfo
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        docInfo={selectedDoc ?? {}}
+        onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
+        onDownload={handleDownload}
+        onDelete={handleDelete}
+        onFavorite={handleFavorite}
+        onRename={handleRename}
+      />
     </DashboardContainer>
   );
 }
 
 export default Dashboard;
 
-// ── 애니메이션 ─────────────────────────────────────────────────
-
 const shimmer = keyframes`
   0%   { background-position: -40rem 0; }
   100% { background-position: 40rem 0; }
 `;
-
-// ── 스켈레톤 공통 ──────────────────────────────────────────────
 
 const skeletonBase = css`
   background: linear-gradient(
@@ -370,13 +322,16 @@ const SkeletonThumbnail = styled.div`
   border-radius: 0.2rem;
 `;
 
-// ── 레이아웃 스타일 ────────────────────────────────────────────
+const SkeletonCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+`;
 
 const DashboardContainer = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
   padding: 0 2rem 2rem 2rem;
   height: calc(100vh - 13rem);
   background-color: #fff;
@@ -386,7 +341,6 @@ const DashboardContainer = styled.div`
 const ProgressSection = styled.section`
   width: 100%;
   max-width: 100.2rem;
-  margin-top: 0;
   margin-bottom: 3rem;
   flex-shrink: 0;
 `;
@@ -412,16 +366,47 @@ const Title = styled.h2`
 const TeamInfo = styled.div`
   display: flex;
   align-items: center;
-  gap: 1rem;
-  font-size: 2rem;
+  gap: 1.2rem;
+  font-size: 1.8rem;
   font-weight: 300;
   color: #0f172a;
-  .member-avatars {
-    width: 6rem;
-    height: 2.4rem;
-    background-color: #e2e8f0;
-    border-radius: 2rem;
-  }
+`;
+
+const AvatarGroup = styled.div`
+  display: flex;
+  flex-direction: row-reverse;
+`;
+
+const Avatar = styled.div`
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: ${(props) => props.$color};
+  color: #fafaf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: 300;
+  border: 2px solid #fff;
+  margin-left: -0.8rem;
+  cursor: default;
+  title: attr(title);
+`;
+
+const AvatarMore = styled.div`
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: #94a3b8;
+  color: #fafaf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 500;
+  border: 2px solid #fff;
+  margin-left: -0.8rem;
 `;
 
 const ProgressBox = styled.div`
@@ -547,11 +532,10 @@ const FilterItem = styled.div`
   padding: 1rem;
   font-size: 1.3rem;
   color: #0f172a;
-  text-align: left;
   font-weight: 300;
   cursor: pointer;
   border-radius: 0.5rem;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s;
   &:hover {
     background-color: rgba(117, 132, 156, 0.3);
   }
@@ -575,10 +559,10 @@ const DocumentGrid = styled.div`
   overflow-y: auto;
   padding: 3rem;
   height: 100%;
+  align-content: start;
   &::-webkit-scrollbar {
     width: 0.6rem;
     background: rgba(117, 132, 156, 0.2);
-    box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
   }
   &::-webkit-scrollbar-thumb {
     border-radius: 100rem;
@@ -586,29 +570,21 @@ const DocumentGrid = styled.div`
   }
 `;
 
-const DocumentCard = styled.div`
+const NewDocCard = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
   cursor: pointer;
 `;
 
-const DocThumbnail = styled.div`
+const NewThumb = styled.div`
   aspect-ratio: 3/4;
-  background: rgba(117, 132, 156, 0.1);
+  background: rgba(117, 132, 156, 0.35);
   box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
-  transition: transform 0.2s;
-  &:hover {
-    transform: translateY(-4px);
-  }
-`;
-
-const NewDocumentCard = styled(DocThumbnail)`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(117, 132, 156, 0.35);
-  box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s;
   .plus-icon {
     width: 3.2rem;
     opacity: 0.5;
@@ -622,19 +598,19 @@ const NewDocumentCard = styled(DocThumbnail)`
   }
 `;
 
-const DocInfo = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
+const NewInfo = styled.div`
   text-align: right;
-  gap: 0.4rem;
   font-weight: 300;
   .name {
     font-size: 1.6rem;
     color: #0f172a;
   }
-  .date {
-    font-size: 1.2rem;
-    color: #94a3b8;
-  }
+`;
+
+const DocInfo = styled.div`
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  gap: 0.4rem;
+  font-weight: 300;
 `;

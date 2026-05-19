@@ -7,12 +7,13 @@ import EyesOpen from '../../assets/icon_eyes_open.svg';
 import EyesShut from '../../assets/icon_eyes_shut.svg';
 import Button from '../../components/Button';
 import Logo from '../../components/logo/Logo';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { login as apiLogin } from '../../api/auth';
 import { login as reduxLogin } from '../../redux/slices/authSlice';
 
 function Login() {
+  const [searchParams] = useSearchParams();
   // 상태 관리
   const [idValue, setIdValue] = useState('');
   const [pwValue, setPwValue] = useState('');
@@ -72,15 +73,17 @@ function Login() {
     try {
       const res = await apiLogin(idValue, pwValue);
 
+      localStorage.setItem('accessToken', res.data.access);
+      localStorage.setItem('refreshToken', res.data.refresh);
+
       dispatch(
         reduxLogin({
           user: res.data.user,
           accessToken: res.data.access,
         }),
       );
-
-
-      navigate('/', { replace: true });
+      const redirect = searchParams.get('redirect');
+      navigate(redirect || '/recent', { replace: true });
     } catch (error) {
       console.error('로그인 실패:', error);
       alert('로그인에 실패했습니다. 아이디와 비밀번호를 확인해주세요.');
@@ -159,7 +162,7 @@ function Login() {
 
         {/* 하단 로고 */}
         <LogoLink to="/">
-        <Logo />
+          <Logo />
         </LogoLink>
       </LoginBox>
     </Container>
@@ -334,7 +337,7 @@ const LogoLink = styled(Link)`
   display: block;
   padding: 15px 30px;
   transition: transform 0.2s;
-/* 
+  /* 
   img {
     width: 17rem;
     display: block;
