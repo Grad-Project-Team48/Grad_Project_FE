@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import styled from 'styled-components';
 import IconDrag from '../../../assets/icon_drag.svg';
 import IconClick from '../../../assets/icon_click.svg';
@@ -19,6 +20,9 @@ function ReviewSidebar({
   onMaskingChange,
   currentPage,
 }) {
+  const organization = useSelector((state) => state.auth.organization);
+  const isAdmin = organization?.my_role === 'admin';
+
   const [checkedPages, setCheckedPages] = useState({});
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,6 +32,7 @@ function ReviewSidebar({
   const progress =
     totalPages > 0 ? Math.round((checkedCount / totalPages) * 100) : 0;
   const isAllChecked = totalPages > 0 && checkedCount === totalPages;
+
   useEffect(() => {
     if (!docId) return;
     const fetchProgress = async () => {
@@ -43,7 +48,10 @@ function ReviewSidebar({
         console.error('진행률 로드 실패:', err);
       }
     };
+
     fetchProgress();
+    const interval = setInterval(fetchProgress, 5000);
+    return () => clearInterval(interval);
   }, [docId]);
 
   const handleCheck = async (pageNumber) => {
@@ -123,7 +131,7 @@ function ReviewSidebar({
                     onChange={() => handleCheck(page.page_number)}
                   />
                   <label htmlFor={`page-${page.page_number}`}>
-                    {page.page_number}페이지 검수 완료
+                    <p>pg.{page.page_number} 검수 완료</p>
                   </label>
                 </PageItem>
               ))}
@@ -141,22 +149,24 @@ function ReviewSidebar({
 
         <SectionDivider />
 
-        <BtnGroup>
-          <ApproveBtn
-            disabled={!isAllChecked || isSubmitting}
-            onClick={() => handleSubmit('approved')}
-          >
-            승인
-          </ApproveBtn>
-          <RejectBtn
-            disabled={!isAllChecked || isSubmitting}
-            onClick={() => handleSubmit('rejected')}
-          >
-            반려
-          </RejectBtn>
-        </BtnGroup>
+        {isAdmin && (
+          <BtnGroup>
+            <ApproveBtn
+              disabled={!isAllChecked || isSubmitting}
+              onClick={() => handleSubmit('approved')}
+            >
+              승인
+            </ApproveBtn>
+            <RejectBtn
+              disabled={!isAllChecked || isSubmitting}
+              onClick={() => handleSubmit('rejected')}
+            >
+              반려
+            </RejectBtn>
+          </BtnGroup>
+        )}
 
-        {!isAllChecked && (
+        {isAdmin && !isAllChecked && (
           <HintMsg>모든 페이지 검수 후 결정할 수 있습니다.</HintMsg>
         )}
       </SidebarContent>
@@ -316,6 +326,10 @@ const PageList = styled.div`
   max-height: 30vh;
   overflow-y: auto;
 
+  p {
+    font-weight: 500;
+  }
+
   &::-webkit-scrollbar {
     width: 0.3rem;
   }
@@ -362,7 +376,7 @@ const ApproveBtn = styled.button`
   color: ${(props) => (props.disabled ? '#94a3b8' : 'white')};
   transition: all 0.2s;
   &:hover:not(:disabled) {
-    background: #1450a3;
+    background: #2f3d55;
   }
 `;
 
@@ -379,7 +393,7 @@ const RejectBtn = styled.button`
   color: ${(props) => (props.disabled ? '#94a3b8' : 'white')};
   transition: all 0.2s;
   &:hover:not(:disabled) {
-    background: #dc2626;
+    background: rgba(117, 132, 156, 0.3);
   }
 `;
 

@@ -1,7 +1,11 @@
 import React, { useState, useRef } from 'react';
 import styled from 'styled-components';
 import { updatePiiRegion } from '../../../api/documents';
-import { PII_TYPES, getPiiLabel, getConfidenceColor } from '../../../constants/piiTypes';
+import {
+  PII_TYPES,
+  getPiiLabel,
+  getConfidenceColor,
+} from '../../../constants/piiTypes';
 
 const getImageUrl = (imageKey) => {
   if (!imageKey) return '';
@@ -16,6 +20,10 @@ function ReviewCanvas({
   onAddRegion,
   activeTool,
   maskingType,
+  cursors, // 다른 사람 커서
+  onCursorMove, // 커서 이동 전송
+  isLocked, // 현재 페이지 락 여부
+  lockedBy, // 락을 건 사람
 }) {
   const canvasRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -48,6 +56,10 @@ function ReviewCanvas({
     if (!isDragging || activeTool !== 'draw') return;
     e.preventDefault();
     setDragCurrent(getNormCoords(e));
+
+    // 커서 위치 전달
+    const coords = getNormCoords(e);
+    onCursorMove?.(coords.x, coords.y);
   };
 
   const handleMouseUp = (e) => {
@@ -193,6 +205,29 @@ function ReviewCanvas({
           <TypeCancelBtn onClick={() => setTypePopup(null)}>취소</TypeCancelBtn>
         </TypePopup>
       )}
+
+      {/* 다른 사람 커서 오버레이 */}
+      <CursorOverlay>
+        {Object.entries(cursors ?? {}).map(([userId, cursor]) => (
+          <OtherCursor
+            key={userId}
+            style={{
+              left: `${cursor.x * 100}%`,
+              top: `${cursor.y * 100}%`,
+            }}
+          >
+            <CursorDot />
+            <CursorLabel>{cursor.userName}</CursorLabel>
+          </OtherCursor>
+        ))}
+      </CursorOverlay>
+
+      {/* 락(lock) 오버레이 */}
+      {isLocked && (
+        <LockOverlay>
+          <LockMsg>🔒 {lockedBy}님이 검수 중입니다</LockMsg>
+        </LockOverlay>
+      )}
     </Canvas>
   );
 }
@@ -302,7 +337,7 @@ const PreviewBox = styled.div`
 
 const TypePopup = styled.div`
   position: absolute;
-  background: #FAFAF8;
+  background: #fafaf8;
   border-radius: 0.5rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   padding: 1.2rem;
@@ -356,4 +391,71 @@ const TypeCancelBtn = styled.button`
   &:hover {
     color: #0f172a;
   }
+`;
+
+// 실시간 협업 관련 스타일 추가
+const CursorOverlay = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 50;
+`;
+
+const OtherCursor = styled.div`
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+`;
+
+const CursorDot = styled.div`
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #ef4444;
+`;
+
+const CursorLabel = styled.span`
+  position: absolute;
+  top: 1.2rem;
+  left: 0.5rem;
+  background: #ef4444;
+  color: white;
+  font-size: 1rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.3rem;
+  white-space: nowrap;
+`;
+
+const LockOverlay = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 23, 42, 0.15);
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(15, 23, 42, 0.08) 0px,
+    rgba(15, 23, 42, 0.08) 1px,
+    transparent 1px,
+    transparent 12px
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  pointer-events: all;
+`;
+
+const LockMsg = styled.div`
+  background: #fafaf8;
+  padding: 1.3rem 3rem;
+  border-radius: 0.5rem;
+  font-size: 2rem;
+  font-weight: 300;
+  color: #0f172a;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
 `;

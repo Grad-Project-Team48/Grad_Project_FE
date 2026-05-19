@@ -7,9 +7,11 @@ import PageCanvas from './components/PageCanvas';
 import ReviewCanvas from './components/ReviewCanvas';
 import ControlBar from './components/ControlBar';
 import ReviewSidebar from './components/ReviewSidebar';
+import ToggleBtn from '../../assets/btn_toggle.svg';
 import { useDocShortcuts } from '../../hooks/useDocShortcuts';
 import { useDocPanning } from '../../hooks/useDocPanning';
 import { useDocZoom } from '../../hooks/useDocZoom';
+import { useCollaboration } from '../../hooks/useCollaboration';
 import {
   getDocument,
   updateDocument,
@@ -48,7 +50,6 @@ function DocumentViewer() {
         ]);
         if (docRes.data) setDocData(docRes.data);
         if (jobsRes.data?.length > 0) setActiveJobId(jobsRes.data[0].id);
-
       } catch (err) {
         console.error('초기 로딩 실패:', err);
       } finally {
@@ -131,8 +132,33 @@ function DocumentViewer() {
 
   const panEvents = useDocPanning(viewerRef, isSpacePressed);
 
-  if (loading) return <LoadingScreen>데이터를 불러오는 중...</LoadingScreen>;
+  const {
+    users,
+    cursors,
+    locks,
+    sendCursorMove,
+    lockArea,
+    unlockArea,
+    isAreaLocked,
+    getLockedBy,
+  } = useCollaboration(id) ?? {};
 
+  // 페이지 변경 시 락 처리
+  const pageAreaId = `page:${currentPage}`;
+  const isCurrentPageLocked = isAreaLocked(pageAreaId);
+  const lockedBy = getLockedBy(pageAreaId);
+
+  // 검수 모드 진입시 현제 페이지 락
+  useEffect(() => {
+    if (isReviewMode) {
+      lockArea(pageAreaId);
+    } else {
+      unlockArea(pageAreaId);
+    }
+    return () => unlockArea(pageAreaId);
+  }, [isReviewMode, currentPage]);
+
+  if (loading) return <LoadingScreen>불러오는 중...</LoadingScreen>;
   return (
     <ViewerContainer>
       <DocHeader
@@ -143,6 +169,7 @@ function DocumentViewer() {
         isFavorite={docData?.is_favorite}
         onFavorite={handleToggleFavorite}
         onDelete={handleDelete}
+        collaborate={users}
       />
 
       <MainBody>
@@ -167,6 +194,10 @@ function DocumentViewer() {
                   onAddRegion={handleAddRegion}
                   activeTool={activeTool}
                   maskingType={maskingType}
+                  cursors={cursors}
+                  onCursorMove={sendCursorMove}
+                  isLocked={isCurrentPageLocked}
+                  lockedBy={lockedBy}
                 />
               ) : (
                 <PageCanvas
@@ -178,6 +209,31 @@ function DocumentViewer() {
             </DocumentWrapper>
           </WorkSpace>
 
+
+          {/* 페이지 이동 버튼 */}
+          <PageNavButtons>
+            <PageNavBtn
+              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+              disabled={currentPage <= 1}
+            >
+              <img
+                src={ToggleBtn}
+                alt="이전"
+                style={{ transform: 'rotate(180deg)' }}
+              />
+            </PageNavBtn>
+            <PageNavBtn
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+              }
+              disabled={currentPage >= totalPages}
+            >
+              <img
+                src={ToggleBtn}
+                alt="다음"
+              />
+            </PageNavBtn>
+          </PageNavButtons>
           <ControlBar
             scale={scale}
             onZoomIn={zoomIn}
@@ -186,6 +242,10 @@ function DocumentViewer() {
             totalPages={totalPages}
             isReviewMode={isReviewMode}
             onModeChange={setIsReviewMode}
+            onPrevPage={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+            onNextPage={() =>
+              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+            }
           />
         </ViewerContent>
         {isReviewMode && (
@@ -237,11 +297,13 @@ const ViewerContent = styled.main`
   flex: 1;
   background-color: #fafaf8;
   display: flex;
-  justify-content: center;
+  flex-direction: row; 
+  /* justify-content: center; */
   align-items: center;
   position: relative;
   overflow: hidden;
   padding: 5rem;
+  gap: 1.5rem;
 `;
 
 const WorkSpace = styled.div`
@@ -258,6 +320,39 @@ const WorkSpace = styled.div`
   user-select: ${(props) => (props.$isPanning ? 'none' : 'auto')};
   &:active {
     cursor: ${(props) => (props.$isPanning ? 'grabbing' : 'default')};
+  }
+`;
+
+const PageNavButtons = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+  z-index: 50;
+  flex-shrink: 0;
+`;
+
+const PageNavBtn = styled.button`
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: rgba(47, 61, 85, 0.4);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  img {
+    width: 2rem;
+    filter: brightness(0) invert(1);
+  }
+  &:hover:not(:disabled) {
+    background: rgba(47, 61, 85, 0.7);
+    transform: scale(1.05);
+  }
+  &:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
   }
 `;
 

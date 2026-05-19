@@ -1,0 +1,171 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { io } from 'socket.io-client';
+import { useSelector } from 'react-redux';
+
+const SOCKET_URL = 'http://localhost:4000';
+
+const EVENTS = {
+  ROOM_JOIN: 'room:join',
+  ROOM_LEAVE: 'room:leave',
+  ROOM_JOINED: 'room:joined',
+  ROOM_USER_JOINED: 'room:user-joined',
+  ROOM_USER_LEFT: 'room:user-left',
+  PRESENCE_UPDATE: 'presence:update',
+  CURSOR_MOVE: 'cursor:move',
+  CURSOR_MOVED: 'cursor:moved',
+  PRESENCE_SYNC: 'presence:sync',
+  PRESENCE_UPDATED: 'presence:updated',
+  AREA_LOCK: 'area:lock',
+  AREA_UNLOCK: 'area:unlock',
+  AREA_LOCKED: 'area:locked',
+  AREA_UNLOCKED: 'area:unlocked',
+  AREA_CHANGE: 'area:change',
+  AREA_CHANGED: 'area:changed',
+  AREA_STATE_SYNC: 'area:state-sync',
+};
+
+export function useCollaboration(docId) {
+  const socketRef = useRef(null);
+  const usersRef = useRef([]);
+  const accessToken = useSelector((state) => state.auth.accessToken);
+  const user = useSelector((state) => state.auth.user);
+
+  const [users, setUsers] = useState([]);
+  const [cursors, setCursors] = useState({});
+  const [locks, setLocks] = useState({});
+  const [sessionToken, setSessionToken] = useState(null);
+
+  const roomId = `doc:${docId}`;
+
+  useEffect(() => {
+    if (!docId || !accessToken) return;
+
+    let socket;
+    try {
+      socket = io(SOCKET_URL, { auth: { token: accessToken } });
+      socketRef.current = socket;
+    } catch (err) {
+      console.error('소켓 연결 실패:', err);
+      return;
+    }
+
+    socket.on('connect', () => console.log('소켓 연결됨:', socket.id));
+    socket.on('connect_error', (err) => console.error('소켓 연결 실패:', err.message));
+
+    socket.emit(EVENTS.ROOM_JOIN, {
+      roomId,
+      sessionToken: sessionToken ?? undefined,
+    });
+
+    socket.on(EVENTS.ROOM_JOINED, (event) => {
+      setUsers(event.payload.users);
+      usersRef.current = event.payload.users;
+      setSessionToken(event.payload.sessionToken);
+    });
+
+    socket.on(EVENTS.ROOM_USER_JOINED, (event) => {
+      setUsers((prev) => {
+        const next = [
+          ...prev.filter((u) => u.userId !== event.payload.user.userId),
+          event.payload.user,
+        ];
+        usersRef.current = next;
+        return next;
+      });
+    });
+
+    socket.on(EVENTS.ROOM_USER_LEFT, (event) => {
+      setUsers((prev) => {
+        const next = prev.filter((u) => u.userId !== event.payload.user.userId);
+        usersRef.current = next;
+        return next;
+      });
+      setCursors((prev) => {
+        const next = { ...prev };
+        delete next[event.payload.user.userId];
+        return next;
+      });
+    });
+
+    socket.on(EVENTS.CURSOR_MOVED, (event) => {
+      setCursors((prev) => ({
+        ...prev,
+        [event.payload.userId]: {
+          ...event.payload.cursor,
+          userName: event.payload.userName,
+        },
+      }));
+    });
+
+    socket.on(EVENTS.AREA_STATE_SYNC, (event) => {
+      setLocks(event.payload.locks ?? {});
+    });
+
+    socket.on(EVENTS.AREA_LOCKED, (event) => {
+      const { areaId, lock, denied } = event.payload;
+      if (!denied) {
+        const lockedUser = usersRef.current.find((u) => u.userId === lock.userId);
+        setLocks((prev) => ({
+          ...prev,
+          [areaId]: { ...lock, userName: lockedUser?.userName ?? lock.userId },
+        }));
+      }
+    });
+
+    socket.on(EVENTS.AREA_UNLOCKED, (event) => {
+      const { areaId } = event.payload;
+      setLocks((prev) => {
+        const next = { ...prev };
+        delete next[areaId];
+        return next;
+      });
+    });
+
+    return () => {
+      socket.emit(EVENTS.ROOM_LEAVE, { roomId });
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [docId, accessToken]);
+
+  const sendCursorMove = useCallback((x, y, areaId = null) => {
+    socketRef.current?.emit(EVENTS.CURSOR_MOVE, {
+      roomId,
+      cursor: { x, y, areaId },
+    });
+  }, [roomId]);
+
+  const lockArea = useCallback((areaId) => {
+    socketRef.current?.emit(EVENTS.AREA_LOCK, { roomId, areaId });
+  }, [roomId]);
+
+  const unlockArea = useCallback((areaId) => {
+    socketRef.current?.emit(EVENTS.AREA_UNLOCK, { roomId, areaId });
+  }, [roomId]);
+
+  const sendAreaChange = useCallback((areaId, changes) => {
+    socketRef.current?.emit(EVENTS.AREA_CHANGE, { roomId, areaId, changes });
+  }, [roomId]);
+
+  const isAreaLocked = useCallback((areaId) => {
+    const lock = locks[areaId];
+    if (!lock) return false;
+    return lock.userId !== String(user?.id);
+  }, [locks, user]);
+
+  const getLockedBy = useCallback((areaId) => {
+    return locks[areaId]?.userName ?? null;
+  }, [locks]);
+
+  return {
+    users,
+    cursors,
+    locks,
+    sendCursorMove,
+    lockArea,
+    unlockArea,
+    sendAreaChange,
+    isAreaLocked,
+    getLockedBy,
+  };
+}

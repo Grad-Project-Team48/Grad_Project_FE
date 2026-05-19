@@ -32,6 +32,7 @@ function DocHeader({
   onFavorite,
   onDelete,
   isFavorite,
+  collaborators,
 }) {
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -98,11 +99,13 @@ function DocHeader({
         </HeaderLeft>
 
         <HeaderRight>
-          {/* <UserGroup>
-            {MOCK_USERS.map((user) => (
-              <Avatar key={user.id} src={user.img} title={user.name} />
+          <UserGroup>
+            {collaborators?.map((u) => (
+              <Avatar key={u.userId} title={u.userName}>
+                {u.userName[0]}
+              </Avatar>
             ))}
-          </UserGroup> */}
+          </UserGroup>
           <HistoryArea ref={historyRef}>
             <IconButton onClick={() => setIsHistoryOpen(!isHistoryOpen)}>
               <img src={IconHistory} alt="히스토리" />
@@ -225,14 +228,20 @@ const UserGroup = styled.div`
   flex-direction: row-reverse;
 `;
 
-const Avatar = styled.img`
-  width: 2.5rem;
-  height: 2.5rem;
+const Avatar = styled.div`
+  width: 3rem;
+  height: 3rem;
   border-radius: 50%;
-  border: 2px solid #334155;
-  margin-left: -0.9rem;
-  background-color: #cbd5e1;
-  object-fit: cover;
+  background: #1a61c4;
+  color: #fafaf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: 500;
+  border: 2px solid white;
+  margin-left: -0.8rem;
+  cursor: default;
 `;
 
 const HistoryArea = styled.div`
