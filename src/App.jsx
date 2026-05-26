@@ -5,10 +5,10 @@ import GlobalStyle from './styles/GlobalStyles';
 import Login from './pages/login/Login';
 import Signup from './pages/signup/Signup';
 import Landing from './pages/mainPage/Landing';
+import LandingLayout from './components/layout/LandingLayout';
 import MainLayout from './components/layout/MainLayout';
 import Dashboard from './pages/dashboard/Dashboard';
 import NewDocument from './pages/newDocument/NewDocument';
-import RecentDocument from './pages/recent/RecentDocument';
 import DocumentViewer from './pages/documentViewer/DocumentViewer';
 import Trashed from './pages/trashed/Trashed';
 import Favorites from './pages/favorites/Favorites';
@@ -47,21 +47,16 @@ function AppContent() {
       <GlobalStyle />
       <Routes>
         <Route
-          path="/"
           element={
-            !isLoggedIn ? <Landing /> : <Navigate to="/recent" replace />
+            !isLoggedIn ? (
+              <LandingLayout />
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
           }
-        />
-        <Route
-          path="/login"
-          element={!isLoggedIn ? <Login /> : <Navigate to="/recent" replace />}
-        />
-        <Route
-          path="/signup"
-          element={!isLoggedIn ? <Signup /> : <Navigate to="/recent" replace />}
-        />
-
-        <Route path="/invitations/:token/accept" element={<InvitationAccept />} />
+        >
+          <Route path="/" element={<Landing />} />
+        </Route>
 
         <Route
           element={
@@ -70,8 +65,7 @@ function AppContent() {
             </ProtectedRoute>
           }
         >
-          <Route path="/recent" element={<RecentDocument />} />
-          <Route path="/dashboard/:teamId" element={<Dashboard />} />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/team/:orgId/manage" element={<TeamManage />} />
           <Route path="/reviews" element={<MyReviews />} />
           <Route path="/new-document" element={<NewDocument />} />
@@ -88,8 +82,25 @@ function AppContent() {
           }
         />
         <Route
+          path="/login"
+          element={
+            !isLoggedIn ? <Login /> : <Navigate to="/dashboard" replace />
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            !isLoggedIn ? <Signup /> : <Navigate to="/dashboard" replace />
+          }
+        />
+        <Route
+          path="/invitations/:token/accept"
+          element={<InvitationAccept />}
+        />
+
+        <Route
           path="*"
-          element={<Navigate to={isLoggedIn ? '/recent' : '/'} replace />}
+          element={<Navigate to={isLoggedIn ? '/dashboard' : '/'} replace />}
         />
       </Routes>
     </BrowserRouter>
