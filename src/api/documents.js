@@ -10,9 +10,6 @@ import api from './axios';
 /** 대시보드 통계 (총 문서 수, 상태별 카운트) */
 export const getDashboardStats = () => api.get('/api/v1/documents/dashboard/');
 
-/** 최근 항목 */
-export const getRecentDocuments = () => api.get('/api/v1/documents/recent/');
-
 /** 즐겨찾기 목록 */
 export const getFavoriteDocuments = () =>
   api.get('/api/v1/documents/favorites/');
@@ -28,9 +25,6 @@ export const uploadDocument = (formData) =>
   api.post('/api/v1/documents/', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
-
-// export const uploadDocument = (formData) =>
-//   api.post('/api/v1/documents/', formData);
 
 /** 문서 상세 */
 export const getDocument = (docId) => api.get(`/api/v1/documents/${docId}/`);
@@ -123,3 +117,5 @@ export const requestExport = (docId, exportFormat = 'pdf') =>
 /** 내보내기 다운로드 URL */
 export const getExportDownloadUrl = (jobId) =>
   api.get(`/api/v1/exports/${jobId}/download/`);
+
+export const getExportJob = (jobId) => api.get(`/api/v1/exports/${jobId}/`);
