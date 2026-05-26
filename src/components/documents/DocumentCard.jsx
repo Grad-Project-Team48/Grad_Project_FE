@@ -1,29 +1,37 @@
 import React, { useRef, useState } from 'react';
-import styled from 'styled-components';
+import styled, { keyframes, css } from 'styled-components';
 
-function DocumentCard({ doc, onClick, subText }) {
+function DocumentCard({ doc, onClick, subText, isLoading }) {
+  const nameRef = useRef(null);
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  // 이걸 맨 위로
+  if (isLoading || !doc) {
+    return (
+      <Card>
+        <SkeletonThumbnail />
+        <Info>
+          <SkeletonLine width="80%" />
+          <SkeletonLine width="50%" />
+        </Info>
+      </Card>
+    );
+  }
+
   const thumbnailUrl = doc.thumbnail
     ? `http://localhost:9000/documents/${doc.thumbnail}`
     : null;
   const title = doc.title;
-  const nameRef = useRef(null);
-  const [showTooltip, setShowTooltip] = useState(false);
 
   const handleMouseEnter = () => {
     const el = nameRef.current;
-    if (el && el.scrollWidth > el.clientWidth) {
-      setShowTooltip(true);
-    }
+    if (el && el.scrollWidth > el.clientWidth) setShowTooltip(true);
   };
 
   return (
     <Card onClick={onClick}>
       <Thumbnail>
-        {thumbnailUrl ? (
-          <img src={thumbnailUrl} alt={title} />
-        ) : (
-          <Placeholder />
-        )}
+        {thumbnailUrl ? <img src={thumbnailUrl} alt={title} /> : <Placeholder />}
       </Thumbnail>
       <Info>
         <TitleWrapper>
@@ -44,17 +52,43 @@ function DocumentCard({ doc, onClick, subText }) {
 
 export default DocumentCard;
 
+const shimmer = keyframes`
+  0%   { background-position: -40rem 0; }
+  100% { background-position: 40rem 0; }
+`;
+
+const skeletonBase = css`
+  background: linear-gradient(
+    90deg,
+    rgba(117, 132, 156, 0.12) 25%,
+    rgba(117, 132, 156, 0.25) 50%,
+    rgba(117, 132, 156, 0.12) 75%
+  );
+  background-size: 80rem 100%;
+  animation: ${shimmer} 1.4s infinite linear;
+  border-radius: 0.4rem;
+`;
+
+const SkeletonThumbnail = styled.div`
+  ${skeletonBase}
+  width: 100%;
+  aspect-ratio: 3/4;
+`;
+
+const SkeletonLine = styled.div`
+  ${skeletonBase}
+  width: ${({ width }) => width ?? '100%'};
+  height: 1.4rem;
+  margin-left: auto;
+`;
+
 const Card = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
   cursor: pointer;
-  align-self: end;
   min-width: 0;
-
-  &:hover > div:first-child {
-    transform: translateY(-4px);
-  }
+  &:hover > div:first-child { transform: translateY(-4px); }
 `;
 
 const Thumbnail = styled.div`
@@ -62,10 +96,7 @@ const Thumbnail = styled.div`
   box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
   overflow: hidden;
   transition: transform 0.2s;
-  img {
-    width: 100%;
-    display: block;
-  }
+  img { width: 100%; display: block; }
 `;
 
 const Placeholder = styled.div`

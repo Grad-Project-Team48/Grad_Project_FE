@@ -15,7 +15,6 @@ export const PII_TYPE_LABEL = {
 export const CONFIDENCE_COLORS = {
   high: '#22c55e',
   medium: '#f59e0b',
-  low: '#ef4444',
 };
 
 export const getConfidenceColor = (grade) =>

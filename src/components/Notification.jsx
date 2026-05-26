@@ -1,42 +1,116 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
+import IconBin from '../assets/icon_trash.svg';
+import {
+  getNotifications,
+  readNotification,
+  readAllNotifications,
+  deleteAllNotifications,
+  deleteNotification,
+} from '../api/notifications';
 
 const NOTICE_TYPES = {
-  detection_complete: (docTitle) =>
-    `$"{docTitle}" 문서의 개인정보 탐지가 완료되었습니다. `,
-  reviewer_assigned: (docTitle) =>
-    `"${docTitle}" 문서에 검수자로 배정되었습니다. `,
+  detection_done: (doc) => `"${doc}" 문서 탐지가 완료됐습니다. 확인하시겠습니까?`,
+  review_assigned: (doc) => `"${doc}" 문서 검수가 시작됐습니다. 확인하시겠습니까?`,
+  review_approved: (doc) => `"${doc}" 문서 검수가 완료됐습니다. 확인하시겠습니까?`,
+  review_rejected: (doc) => `"${doc}" 문서가 반려되었습니다. 확인하시겠습니까?`,
 };
-// 임시 데이터 — 나중에 API로 교체
-const MOCK_NOTICES = [
-  {
-    id: 1,
-    type: 'detection_complete',
-    docTitle: '개인정보처리방침',
-    read: false,
-  },
-  { id: 2, type: 'reviewer_assigned', docTitle: '3월 중간보고회', read: false },
-  { id: 3, type: 'detection_complete', docTitle: '계약서_최종', read: true },
-];
 
-function Notification(onClose) {
+function Notification({ onClose }) {
+  const [notices, setNotices] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchNotif = async () => {
+  try {
+    const res = await getNotifications();
+    const list = res.data?.results ?? res.data?.data ?? res.data ?? [];
+    setNotices(list);
+  } catch (err) {
+    console.error('알림 로드 실패:', err);
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+  useEffect(() => { fetchNotif(); }, []);
+
+  const handleConfirm = async (notice) => {
+    try {
+      await readNotification(notice.id);
+      setNotices((prev) =>
+        prev.map((n) => n.id === notice.id ? { ...n, is_read: true } : n)
+      );
+    } catch (err) {
+      console.error('읽음 처리 실패:', err);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await deleteNotification(id);
+      setNotices((prev) => prev.filter((n) => n.id !== id));
+    } catch (err) {
+      console.error('알림 삭제 실패:', err);
+    }
+  };
+
+  const handleConfirmAll = async () => {
+    try {
+      await readAllNotifications();
+      setNotices((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    } catch (err) {
+      console.error('전체 읽음 실패:', err);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    try {
+      await deleteAllNotifications();
+      setNotices([]);
+    } catch (err) {
+      console.error('전체 삭제 실패:', err);
+    }
+  };
+
+  const getMessage = (notice) => {
+    const docTitle = notice.document_title ?? notice.document?.title ?? '';
+    return NOTICE_TYPES[notice.type]?.(docTitle) ?? notice.message ?? '알림';
+  };
+
   return (
     <Container>
       <Header>
-        <HeaderTitle>알림</HeaderTitle>
-        <AllReadBtn>모두 읽음</AllReadBtn>
+        <HeaderTitle>모든 알림</HeaderTitle>
+        <BtnGroup>
+          <HeaderBtn onClick={handleConfirmAll}>모두 읽음</HeaderBtn>
+          <HeaderBtn onClick={handleDeleteAll}>전체 삭제</HeaderBtn>
+        </BtnGroup>
       </Header>
       <Divider />
       <NoticeList>
-        {MOCK_NOTICES.length === 0 ? (
+        {isLoading ? (
+          <EmptyMsg>알림 불러오는 중...</EmptyMsg>
+        ) : notices.length === 0 ? (
           <EmptyMsg>최근 알림이 없습니다.</EmptyMsg>
         ) : (
-          MOCK_NOTICES.map((notice) => (
-            <NoticeItem key={notice.id} $read={notice.read}>
-              <Dot $read={notice.read} />
-              <NoticeText>
-                {NOTICE_TYPES[notice.type]?.(notice.docTitle) ?? '알림'}
-              </NoticeText>
+          notices.map((notice) => (
+            <NoticeItem key={notice.id} $read={notice.is_read}>
+              <DeleteBtn onClick={() => handleDelete(notice.id)}>
+                <img src={IconBin} alt="삭제" />
+              </DeleteBtn>
+              <NoticeBody>
+                <NoticeText>{getMessage(notice)}</NoticeText>
+                <OrgName>{notice.organization_name ?? ''}</OrgName>
+              </NoticeBody>
+              <Actions>
+                {!notice.is_read && (
+                  <>
+                    <ActionBtn $primary onClick={() => handleConfirm(notice)}>확인</ActionBtn>
+                    <ActionBtn onClick={() => handleDelete(notice.id)}>취소</ActionBtn>
+                  </>
+                )}
+              </Actions>
+              <ItemDivider />
             </NoticeItem>
           ))
         )}
@@ -44,9 +118,12 @@ function Notification(onClose) {
     </Container>
   );
 }
+
 export default Notification;
+
 const Container = styled.div`
-  width: 36rem;
+  width: 38rem;
+  background: #fafaf8;
 `;
 
 const Header = styled.div`
@@ -57,22 +134,28 @@ const Header = styled.div`
 `;
 
 const HeaderTitle = styled.span`
-  font-size: 1.4rem;
+  font-size: 1.6rem;
   font-weight: 500;
   color: #0f172a;
 `;
 
-const AllReadBtn = styled.button`
-  background: none;
+const BtnGroup = styled.div`
+  display: flex;
+  gap: 0.8rem;
+`;
+
+const HeaderBtn = styled.button`
+  padding: 0.6rem 1.4rem;
   border: none;
-  font-size: 1.1rem;
-  font-weight: 300;
-  color: #94a3b8;
-  cursor: pointer;
+  border-radius: 0.8rem;
+  font-size: 1.2rem;
   font-family: 'GMarket Sans';
-  &:hover {
-    color: #0f172a;
-  }
+  font-weight: 300;
+  cursor: pointer;
+  background: rgba(117, 132, 156, 0.3);
+  color: #0f172a;
+  transition: all 0.2s;
+  &:hover { background: rgba(117, 132, 156, 0.5); }
 `;
 
 const Divider = styled.div`
@@ -82,38 +165,43 @@ const Divider = styled.div`
 `;
 
 const NoticeList = styled.div`
-  max-height: 30rem;
+  max-height: 40rem;
   overflow-y: auto;
-  &::-webkit-scrollbar {
-    width: 0.4rem;
-  }
-  &::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
-    border-radius: 1rem;
-  }
+  &::-webkit-scrollbar { width: 0.4rem; }
+  &::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 1rem; }
 `;
 
 const NoticeItem = styled.div`
+  position: relative;
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 1.2rem 1.6rem;
-  cursor: pointer;
-  opacity: ${(props) => (props.$read ? 0.4 : 1)};
-  border-radius: 0.5rem;
-  margin: 0.3rem 0.4rem;
+  padding: 1.5rem 1.6rem;
+  opacity: ${(props) => props.$read ? 0.5 : 1};
   transition: background 0.2s;
-  &:hover {
-    background-color: rgba(117, 132, 156, 0.15);
-  }
+  &:hover { background: rgba(117, 132, 156, 0.05); }
 `;
 
-const Dot = styled.div`
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
+const DeleteBtn = styled.button`
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
   flex-shrink: 0;
-  background-color: ${(props) => (props.$read ? 'transparent' : '#1a61c4')};
+  padding: 0.4rem;
+  border-radius: 0.3rem;
+  transition: all 0.2s;
+  img { width: 1.6rem; opacity: 0.5; }
+  &:hover img { opacity: 1; }
+`;
+
+const NoticeBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
 `;
 
 const NoticeText = styled.span`
@@ -121,6 +209,41 @@ const NoticeText = styled.span`
   font-weight: 300;
   color: #0f172a;
   line-height: 1.5;
+  text-align: right;
+`;
+
+const OrgName = styled.span`
+  font-size: 1.1rem;
+  font-weight: 300;
+  color: #94a3b8;
+`;
+
+const Actions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-shrink: 0;
+`;
+
+const ActionBtn = styled.button`
+  padding: 0.6rem 1.4rem;
+  border: none;
+  border-radius: 0.8rem;
+  font-size: 1.2rem;
+  font-family: 'GMarket Sans';
+  font-weight: 300;
+  cursor: pointer;
+  background: ${(props) => props.$primary ? 'rgba(117, 132, 156, 0.4)' : 'rgba(117, 132, 156, 0.2)'};
+  color: #0f172a;
+  transition: all 0.2s;
+  &:hover { filter: brightness(0.9); }
+`;
+
+const ItemDivider = styled.div`
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 100%; height: 1px;
+  background: rgba(117, 132, 156, 0.15);
 `;
 
 const EmptyMsg = styled.p`

@@ -60,11 +60,11 @@ function NewDocument() {
       formData.append('file', selectedFile);
 
       const response = await uploadDocument(formData);
-      
+
       if (response) {
-        // 업로드 성공 시 알림 후 최근 문서 페이지로 이동
+        // 업로드 성공 시 알림 후 대시보드 페이지로 이동
         alert('문서 업로드가 완료되었습니다.');
-        navigate('/recent'); 
+        navigate('/dashboard');
       }
     } catch (error) {
       console.error('업로드 실패:', error);
@@ -97,7 +97,7 @@ function NewDocument() {
           </div>
         </label>
       </UploadBox>
-      
+
       <ActionGroup>
         <CancelBtn onClick={() => navigate(-1)} disabled={isUploading}>
           취소
@@ -171,7 +171,6 @@ const UploadBox = styled.div`
     background-color: rgba(117, 132, 156, 0.4);
   }
 `;
-
 
 const FileName = styled.div`
   font-size: 1.6rem;

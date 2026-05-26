@@ -24,9 +24,6 @@ export default function Header() {
           로그인
         </LoginButton>
       </HeaderContainer>
-      <MainContent>
-        <Outlet />
-      </MainContent>
     </>
   );
 }
@@ -53,9 +50,4 @@ const LoginButton = styled(Button)`
   align-items: center;
   justify-content: center;
   line-height: 1;
-`;
-
-const MainContent = styled.main`
-  padding-top: 7rem;
-  min-height: calc(100vh - 7rem);
 `;

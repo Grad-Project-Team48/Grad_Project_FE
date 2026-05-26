@@ -83,7 +83,7 @@ function Login() {
         }),
       );
       const redirect = searchParams.get('redirect');
-      navigate(redirect || '/recent', { replace: true });
+      navigate(redirect || '/dashboard', { replace: true });
     } catch (error) {
       console.error('로그인 실패:', error);
       alert('로그인에 실패했습니다. 아이디와 비밀번호를 확인해주세요.');
@@ -177,7 +177,7 @@ const Container = styled.div`
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background-color: #ffffff;
+  background-color: #fafaf8;
 `;
 
 const LoginBox = styled.div`
@@ -210,7 +210,7 @@ const Form = styled.form`
 const InputGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.8rem; /* 인풋들 사이의 간격 */
+  gap: 0.8rem; 
 `;
 const InputWrapper = styled.div`
   display: flex;
@@ -220,7 +220,7 @@ const InputWrapper = styled.div`
   border-radius: 0.5rem;
   padding: 0 1.5rem;
   box-sizing: border-box;
-  background-color: white;
+  background-color: #fafaf8;
   box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.1);
   position: relative;
 `;
@@ -337,14 +337,4 @@ const LogoLink = styled(Link)`
   display: block;
   padding: 15px 30px;
   transition: transform 0.2s;
-  /* 
-  img {
-    width: 17rem;
-    display: block;
-    box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.25);
-  }
-
-  &:hover {
-    transform: scale(1.02);
-  } */
 `;

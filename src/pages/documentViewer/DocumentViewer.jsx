@@ -191,7 +191,7 @@ function DocumentViewer() {
         isFavorite={docData?.is_favorite}
         onFavorite={handleToggleFavorite}
         onDelete={handleDelete}
-        collaborate={users}
+        collaborators={users}
       />
       <MainBody>
         <DocSidebar

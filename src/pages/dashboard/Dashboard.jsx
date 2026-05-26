@@ -6,10 +6,15 @@ import useOutsideClick from '../../hooks/useOutsideClick';
 import Dropdown from '../../components/Dropdown';
 import DocumentInfo from '../../components/documents/DocumentInfo';
 import DocumentCard from '../../components/documents/DocumentCard';
+import DocumentGrid from '../../components/documents/DocumentGrid';
 import { useDocActions } from '../../hooks/useDocActions';
 import ToggleIcon from '../../assets/btn_toggle.svg';
 import PlusIcon from '../../assets/icon_plus.svg';
-import { getDashboardStats, getDocuments } from '../../api/documents';
+import {
+  getDashboardStats,
+  getDocuments,
+  getDocument,
+} from '../../api/documents';
 import { getOrgMembers } from '../../api/organization';
 
 const STATUS_MAP = {
@@ -56,21 +61,44 @@ function Dashboard() {
     handleDownload,
   } = useDocActions();
 
+  const fetchStats = async () => {
+    setIsStatsLoading(true);
+    try {
+      const res = await getDashboardStats();
+      setStats(res.data?.data || res.data);
+    } catch (err) {
+      console.error('통계 불러오기 실패:', err);
+    } finally {
+      setIsStatsLoading(false);
+    }
+  };
+
+  const fetchDocuments = async () => {
+    setIsDocsLoading(true);
+    try {
+      const res = await getDocuments({
+        status: STATUS_MAP[filterStatus],
+        ordering: SORT_MAP[sortOrder],
+      });
+      const list = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.results)
+          ? res.data.results
+          : (res.data?.data ?? []);
+      setDocuments(list);
+    } catch (err) {
+      console.error('문서 목록 불러오기 실패:', err);
+    } finally {
+      setIsDocsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchStats = async () => {
-      setIsStatsLoading(true);
-      try {
-        const res = await getDashboardStats();
-        setStats(res.data?.data || res.data);
-      } catch (err) {
-        console.error('통계 불러오기 실패:', err);
-      } finally {
-        setIsStatsLoading(false);
-      }
-    };
     fetchStats();
   }, [activeOrg?.id]);
-
+  useEffect(() => {
+    fetchDocuments();
+  }, [filterStatus, sortOrder]);
   useEffect(() => {
     if (!activeOrg?.id) return;
     const fetchMembers = async () => {
@@ -83,35 +111,16 @@ function Dashboard() {
     };
     fetchMembers();
   }, [activeOrg?.id]);
-
-  useEffect(() => {
-    const fetchDocuments = async () => {
-      setIsDocsLoading(true);
-      try {
-        const res = await getDocuments({
-          status: STATUS_MAP[filterStatus],
-          ordering: SORT_MAP[sortOrder],
-        });
-        const list = Array.isArray(res.data)
-          ? res.data
-          : Array.isArray(res.data?.results)
-            ? res.data.results
-            : (res.data?.data ?? []);
-        setDocuments(list);
-      } catch (err) {
-        console.error('문서 목록 불러오기 실패:', err);
-      } finally {
-        setIsDocsLoading(false);
-      }
-    };
-    fetchDocuments();
-  }, [filterStatus, sortOrder]);
-
   const total = stats?.total ?? 0;
   const waiting = stats?.pending ?? 0;
   const processing = stats?.reviewing ?? 0;
   const completed = stats?.approved ?? 0;
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+  const refresh = () => {
+    fetchStats();
+    fetchDocuments();
+  };
 
   return (
     <DashboardContainer>
@@ -238,41 +247,35 @@ function Dashboard() {
           </FilterGroup>
         </SectionHeader>
 
-        <DocumentBody>
-          <DocumentGrid>
-            <NewDocCard onClick={() => navigate('/new-document')}>
-              <NewThumb>
-                <img src={PlusIcon} alt="새 문서" className="plus-icon" />
-              </NewThumb>
-              <NewInfo>
-                <span className="name">새 문서</span>
-              </NewInfo>
-            </NewDocCard>
-
-            {isDocsLoading
-              ? Array.from({ length: 8 }).map((_, i) => (
-                  <SkeletonCard key={`skeleton-${i}`}>
-                    <SkeletonThumbnail />
-                    <DocInfo>
-                      <SkeletonLine width="80%" height="1.4rem" />
-                      <SkeletonLine width="50%" height="1.2rem" />
-                    </DocInfo>
-                  </SkeletonCard>
-                ))
-              : documents.map((doc) => (
-                  <DocumentCard
-                    key={doc.id}
-                    doc={doc}
-                    onClick={() => handleDocClick(doc)}
-                  />
-                ))}
-          </DocumentGrid>
-        </DocumentBody>
+        <DocumentGrid>
+          <NewDocCard onClick={() => navigate('/new-document')}>
+            <NewThumb>
+              <img src={PlusIcon} alt="새 문서" className="plus-icon" />
+            </NewThumb>
+            <NewInfo>
+              <span className="name">새 문서</span>
+            </NewInfo>
+          </NewDocCard>
+          {isDocsLoading
+            ? Array.from({ length: 8 }).map((_, i) => (
+                <DocumentCard key={`skeleton-${i}`} isLoading />
+              ))
+            : documents.map((doc) => (
+                <DocumentCard
+                  key={doc.id}
+                  doc={doc}
+                  onClick={() => handleDocClick(doc)}
+                />
+              ))}
+        </DocumentGrid>
       </DocumentSection>
 
       <DocumentInfo
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          refresh();
+        }}
         docInfo={selectedDoc ?? {}}
         onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
         onDownload={handleDownload}
@@ -316,18 +319,6 @@ const SkeletonCircle = styled.div`
   height: 20rem;
   border-radius: 50%;
   flex-shrink: 0;
-`;
-
-const SkeletonThumbnail = styled.div`
-  ${skeletonBase}
-  aspect-ratio: 3/4;
-  border-radius: 0.2rem;
-`;
-
-const SkeletonCard = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
 `;
 
 const DashboardContainer = styled.div`
@@ -543,35 +534,6 @@ const FilterItem = styled.div`
   }
 `;
 
-const DocumentBody = styled.div`
-  width: 100%;
-  flex: 1;
-  border-radius: 0.5rem;
-  background: rgba(117, 132, 156, 0.03);
-  box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-`;
-
-const DocumentGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
-  gap: 3.5rem;
-  overflow-y: auto;
-  padding: 3rem;
-  height: 100%;
-  align-content: start;
-  &::-webkit-scrollbar {
-    width: 0.6rem;
-    background: rgba(117, 132, 156, 0.2);
-  }
-  &::-webkit-scrollbar-thumb {
-    border-radius: 100rem;
-    background: rgba(117, 132, 156, 0.5);
-  }
-`;
-
 const NewDocCard = styled.div`
   display: flex;
   flex-direction: column;
@@ -607,12 +569,4 @@ const NewInfo = styled.div`
     font-size: 1.6rem;
     color: #0f172a;
   }
-`;
-
-const DocInfo = styled.div`
-  display: flex;
-  flex-direction: column;
-  text-align: right;
-  gap: 0.4rem;
-  font-weight: 300;
 `;

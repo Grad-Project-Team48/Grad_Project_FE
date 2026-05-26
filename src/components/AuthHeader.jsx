@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import styled from 'styled-components';
 import { Outlet, useNavigate } from 'react-router-dom';
@@ -11,6 +11,7 @@ import NoticeIcon from '../assets/icon_notice.svg';
 import UserProfile from '../assets/icon_user_profile.svg';
 import { logout as apiLogout } from '../api/auth';
 import { logout as reduxLogout } from '../redux/slices/authSlice';
+import { getUnreadCount } from '../api/notifications';
 
 export default function AuthHeader() {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ export default function AuthHeader() {
   const { user } = useSelector((state) => state.auth);
   const [isUserOpen, setIsUserOpen] = useState(false);
   const [isNoticeOpen, setIsNoticeOpen] = useState(false);
-  const [hasNotification] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   const userSectionRef = useRef(null);
@@ -27,6 +28,19 @@ export default function AuthHeader() {
 
   useOutsideClick(userSectionRef, () => setIsUserOpen(false));
   useOutsideClick(noticeSectionRef, () => setIsNoticeOpen(false));
+
+  const fetchCount = useCallback(async () => {
+    try {
+      const res = await getUnreadCount();
+      setUnreadCount(res.data?.unread_count ?? 0);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    fetchCount();
+    const interval = setInterval(fetchCount, 30000);
+    return () => clearInterval(interval);
+  }, [fetchCount]);
 
   const handleLogout = async () => {
     try {
@@ -56,11 +70,20 @@ export default function AuthHeader() {
           </ProfileWrapper>
           <UserNameWrapper>
             <UserName>{user?.name || '사용자'}</UserName>
-            <ToggleBtn src={ToggleIcon} $isOpen={isUserOpen} alt="profile toggle" />
+            <ToggleBtn
+              src={ToggleIcon}
+              $isOpen={isUserOpen}
+              alt="profile toggle"
+            />
           </UserNameWrapper>
           {isUserOpen && (
             <Dropdown width="26rem" left="0" top="7.2rem">
-              <MenuItem onClick={() => { setIsProfileModalOpen(true); setIsUserOpen(false); }}>
+              <MenuItem
+                onClick={() => {
+                  setIsProfileModalOpen(true);
+                  setIsUserOpen(false);
+                }}
+              >
                 프로필 설정
               </MenuItem>
               <MenuItem onClick={handleLogout}>로그아웃</MenuItem>
@@ -71,11 +94,16 @@ export default function AuthHeader() {
         <NoticeSection ref={noticeSectionRef}>
           <NoticeBtn onClick={() => setIsNoticeOpen(!isNoticeOpen)}>
             <img src={NoticeIcon} alt="notice" />
-            {hasNotification && <RedDot />}
+            {unreadCount > 0 && <RedDot />}
           </NoticeBtn>
           {isNoticeOpen && (
-            <Dropdown width="36rem" right="0" top="7rem">
-              <Notification onClose={() => setIsNoticeOpen(false)} />
+            <Dropdown width="39rem" right="0" top="7rem">
+              <Notification
+                onClose={() => {
+                  setIsNoticeOpen(false);
+                  fetchCount();
+                }}
+              />
             </Dropdown>
           )}
         </NoticeSection>
@@ -167,7 +195,9 @@ const MenuItem = styled.div`
   cursor: pointer;
   border-radius: 0.5rem;
   transition: background-color 0.2s ease;
-  &:hover { background-color: rgba(117, 132, 156, 0.3); }
+  &:hover {
+    background-color: rgba(117, 132, 156, 0.3);
+  }
 `;
 
 const NoticeSection = styled.div`
@@ -182,8 +212,12 @@ const NoticeBtn = styled.button`
   border-radius: 0.8rem;
   position: relative;
   transition: all 0.2s;
-  &:hover { background-color: rgba(117, 132, 156, 0.3); }
-  img { width: 2rem; }
+  &:hover {
+    background-color: rgba(117, 132, 156, 0.3);
+  }
+  img {
+    width: 2rem;
+  }
 `;
 
 const RedDot = styled.div`

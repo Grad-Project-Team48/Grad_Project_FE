@@ -3,26 +3,12 @@ import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import useOutsideClick from '../../../hooks/useOutsideClick';
 import Dropdown from '../../../components/Dropdown';
-import { getDocumentDownloadUrl } from '../../../api/documents';
-import IconSidebar from '../../../assets/icon_sidebar_doc.svg';
+import ExportModal from '../../../components/ExportModal';
 import IconToggle from '../../../assets/btn_toggle_fff.svg';
-import IconHistory from '../../../assets/icon_time.svg';
-import IconProfile from '../../../assets/icon_user_profile.svg';
+// import IconHistory from '../../../assets/icon_time.svg';
 import BtnPrev from '../../../assets/btn_prev.svg';
 
-// 유저/업데이트 데이터는 나중에 API로 받아오기
-const MOCK_USERS = [
-  { id: 1, name: '김경원', img: 'https://via.placeholder.com/32' },
-  { id: 2, name: '이창현', img: 'https://via.placeholder.com/32' },
-  { id: 2, name: '유다형', img: 'https://via.placeholder.com/32' },
-  { id: 2, name: '박현우', img: 'https://via.placeholder.com/32' },
-];
-
-const MOCK_UPDATES = [
-  { id: 1, user: '김경원', action: '댓글 남김', time: '3분 전' },
-  { id: 2, user: '유다형', action: '댓글 남김', time: '12분 전' },
-  { id: 3, user: '박현우', action: '배정된 부분 검수 완료', time: '1시간 전' },
-];
+const AVATAR_COLORS = ['#1a61c4', '#8b5cf6', '#22c55e', '#f59e0b', '#ef4444'];
 
 function DocHeader({
   isSidebarOpen,
@@ -36,32 +22,12 @@ function DocHeader({
 }) {
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-
+  const [isExportOpen, setIsExportOpen] = useState(false);
+  const [isUsersOpen, setIsUsersOpen] = useState(false);
+  const usersRef = useRef(null);
+  useOutsideClick(usersRef, () => setIsUsersOpen(false));
   const menuRef = useRef(null);
-  const historyRef = useRef(null);
-
   useOutsideClick(menuRef, () => setIsMenuOpen(false));
-  useOutsideClick(historyRef, () => setIsHistoryOpen(false));
-
-  const handleDownload = async () => {
-    try {
-      const response = await getDocumentDownloadUrl(docId);
-      const downloadUrl = response.data.download_url;
-
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.setAttribute('download', docTitle || 'document');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      setIsMenuOpen(false);
-    } catch (error) {
-      console.error('다운로드 실패:', error);
-      alert('다운로드 URL을 가져오는 데 실패했습니다.');
-    }
-  };
 
   return (
     <>
@@ -78,7 +44,6 @@ function DocHeader({
             >
               <img src={IconToggle} alt="메뉴" />
             </ToggleBtn>
-
             {isMenuOpen && (
               <Dropdown width="16rem" left="0" top="3.5rem">
                 <DropDownItem onClick={() => navigate(-1)}>
@@ -87,8 +52,13 @@ function DocHeader({
                 <DropDownItem onClick={onFavorite}>
                   {isFavorite ? '즐겨찾기 해제' : '즐겨찾기 등록'}
                 </DropDownItem>
-                <DropDownItem onClick={handleDownload}>
-                  문서 다운로드
+                <DropDownItem
+                  onClick={() => {
+                    setIsExportOpen(true);
+                    setIsMenuOpen(false);
+                  }}
+                >
+                  내보내기
                 </DropDownItem>
                 <DropDownItem onClick={onDelete} style={{ color: '#ef4444' }}>
                   문서 삭제
@@ -99,33 +69,41 @@ function DocHeader({
         </HeaderLeft>
 
         <HeaderRight>
-          <UserGroup>
-            {collaborators?.map((u) => (
-              <Avatar key={u.userId} title={u.userName}>
-                {u.userName[0]}
-              </Avatar>
-            ))}
-          </UserGroup>
-          <HistoryArea ref={historyRef}>
-            <IconButton onClick={() => setIsHistoryOpen(!isHistoryOpen)}>
-              <img src={IconHistory} alt="히스토리" />
-            </IconButton>
-            {isHistoryOpen && (
-              <Dropdown width="20rem" right="0" top="4rem">
-                <HistoryTitle>최근 업데이트</HistoryTitle>
-                {MOCK_UPDATES.map((update) => (
-                  <HistoryItem key={update.id}>
-                    <p>
-                      {update.user}님이 {update.action}
-                    </p>
-                    <span>{update.time}</span>
-                  </HistoryItem>
+          <UsersArea ref={usersRef}>
+            <AvatarGroup onClick={() => setIsUsersOpen(!isUsersOpen)}>
+              {collaborators?.slice(0, 5).map((u, i) => (
+                <Avatar
+                  key={u.userId}
+                  title={u.userName}
+                  $color={AVATAR_COLORS[i % AVATAR_COLORS.length]}
+                >
+                  {u.userName?.[0] ?? '?'}
+                </Avatar>
+              ))}
+            </AvatarGroup>
+            {isUsersOpen && collaborators?.length > 0 && (
+              <Dropdown width="16rem" right="0" top="4.5rem">
+                {collaborators.map((u, i) => (
+                  <UserItem key={u.userId}>
+                    <UserAvatar
+                      $color={AVATAR_COLORS[i % AVATAR_COLORS.length]}
+                    >
+                      {u.userName?.[0] ?? '?'}
+                    </UserAvatar>
+                    <span>{u.userName}</span>
+                  </UserItem>
                 ))}
               </Dropdown>
             )}
-          </HistoryArea>
+          </UsersArea>
         </HeaderRight>
       </HeaderContainer>
+
+      <ExportModal
+        isOpen={isExportOpen}
+        onClose={() => setIsExportOpen(false)}
+        docId={docId}
+      />
     </>
   );
 }
@@ -163,14 +141,12 @@ const BackBtn = styled.button`
   align-items: center;
   justify-content: center;
   box-shadow: 2px 2px 10px 0 rgba(0, 0, 0, 0.25);
-
-  transition: background 0.2s;
+  transition: all 0.2s;
   img {
     width: 1.8rem;
   }
   &:hover {
     scale: 1.05;
-    transition: all 0.2s;
   }
 `;
 
@@ -183,11 +159,8 @@ const TitleArea = styled.div`
 
 const DocTitle = styled.h1`
   color: #ffffff;
-  text-align: center;
   font-size: 2rem;
-  font-style: normal;
   font-weight: 300;
-  line-height: normal;
   margin: 0;
 `;
 
@@ -203,15 +176,14 @@ const ToggleBtn = styled.button`
 `;
 
 const DropDownItem = styled.div`
-  padding: 0.8rem 0.8rem;
-  margin: 0.4rem 0.4rem;
+  padding: 0.8rem;
+  margin: 0.4rem;
   font-size: 1.3rem;
   font-weight: 300;
   color: #0f172a;
   cursor: pointer;
   border-radius: 0.5rem;
   transition: background-color 0.2s ease;
-  background-color: transparent;
   &:hover {
     background-color: rgba(117, 132, 156, 0.3);
   }
@@ -220,68 +192,59 @@ const DropDownItem = styled.div`
 const HeaderRight = styled.div`
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+`;
+const UsersArea = styled.div`
+  position: relative;
 `;
 
-const UserGroup = styled.div`
+const AvatarGroup = styled.div`
   display: flex;
   flex-direction: row-reverse;
+  cursor: pointer;
+`;
+
+const UserItem = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  margin: 0.3rem 0.4rem;
+  border-radius: 0.5rem;
+  font-size: 1.3rem;
+  font-weight: 300;
+  color: #0f172a;
+  &:hover {
+    background: rgba(117, 132, 156, 0.15);
+  }
+`;
+
+const UserAvatar = styled.div`
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: ${(props) => props.$color ?? '#1a61c4'};
+  color: #fafaf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 500;
+  flex-shrink: 0;
 `;
 
 const Avatar = styled.div`
   width: 3rem;
   height: 3rem;
   border-radius: 50%;
-  background: #1a61c4;
+  background: ${(props) => props.$color ?? '#1a61c4'};
   color: #fafaf8;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.2rem;
   font-weight: 500;
-  border: 2px solid white;
+  border: 2px solid rgba(255, 255, 255, 0.3);
   margin-left: -0.8rem;
   cursor: default;
-`;
-
-const HistoryArea = styled.div`
-  position: relative;
-`;
-
-const IconButton = styled.button`
-  background: none;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  padding: 0.5rem;
-  img {
-    width: 3rem;
-  }
-`;
-
-const HistoryTitle = styled.div`
-  padding: 1rem;
-  font-weight: 300;
-  font-size: 1.5rem;
-  border-bottom: 1px solid #fff;
-  color: #0f172a;
-`;
-
-const HistoryItem = styled.div`
-  padding: 1rem;
-  border-bottom: 1px solid #fff;
-  font-size: 1.2rem;
-  font-weight: 300;
-  &:last-child {
-    border-bottom: none;
-  }
-  p {
-    margin: 0;
-    color: #0f172a;
-  }
-  span {
-    font-size: 1.1rem;
-    color: #94a3b8;
-  }
+  title: attr(title);
 `;

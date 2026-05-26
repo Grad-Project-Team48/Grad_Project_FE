@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import Button from '../Button';
+import ExportModal from '../ExportModal';
 import CloseIcon from '../../assets/icon_close.svg';
 import EmptyBookmark from '../../assets/icon_bookmark.svg';
 import Bookmarked from '../../assets/icon_bookmarked.svg';
@@ -9,6 +10,7 @@ import {
   assignReviewer,
   getReviewProgress,
   submitReview,
+  getDocument,
 } from '../../api/documents';
 import { useSelector } from 'react-redux';
 
@@ -23,6 +25,15 @@ const formatDate = (dateStr) => {
   return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
 };
 
+const STATUS_LABEL = {
+  pending: '검수 대기',
+  detecting: '탐지 중',
+  detected: '탐지 완료',
+  reviewing: '검수 중',
+  approved: '검수 완료',
+  rejected: '반려',
+};
+
 function DocumentInfo({
   isOpen,
   onClose,
@@ -33,43 +44,81 @@ function DocumentInfo({
   onDelete,
   onFavorite,
   onRename,
-  onAssignReviewer,
 }) {
-  // 상태
   const [isEditing, setIsEditing] = useState(false);
-  const [titleValue, setTitleValue] = useState();
-  const [showAssignMsg, setShowAssignMsg] = useState(false); // 검수 시작 여부
+  const [titleValue, setTitleValue] = useState('');
+  const [showAssignMsg, setShowAssignMsg] = useState(false);
   const [isAssigning, setIsAssigning] = useState(false);
   const [reviewProgress, setReviewProgress] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [comment, setComment] = useState('');
+  const [comment] = useState('');
+  const [localDocInfo, setLocalDocInfo] = useState(docInfo);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+
   const user = useSelector((state) => state.auth.user);
   const organization = useSelector((state) => state.auth.organization);
   const isAdmin = organization?.my_role === 'admin';
-  // 핸들러
+
+  useEffect(() => {
+    setLocalDocInfo(docInfo);
+  }, [docInfo]);
+
+  // 문서 상태 polling
+  useEffect(() => {
+    if (!isOpen || !docInfo.id) return;
+    const fetchDoc = async () => {
+      try {
+        const res = await getDocument(docInfo.id);
+        setLocalDocInfo(res.data);
+      } catch {}
+    };
+    fetchDoc();
+    const interval = setInterval(fetchDoc, 5000);
+    return () => clearInterval(interval);
+  }, [isOpen, docInfo.id]);
+
+  // 검수 진행률 polling
+  useEffect(() => {
+    if (!isOpen || !docInfo.id) return;
+    if (!['reviewing', 'approved', 'rejected'].includes(localDocInfo.status))
+      return;
+    const fetchProgress = async () => {
+      try {
+        const res = await getReviewProgress(docInfo.id);
+        setReviewProgress(res.data);
+      } catch (err) {
+        console.error('검수 진행률 로드 실패:', err);
+      }
+    };
+    fetchProgress();
+    const interval = setInterval(fetchProgress, 5000);
+    return () => clearInterval(interval);
+  }, [isOpen, docInfo.id, localDocInfo.status]);
+
   const handleTitleClick = () => {
-    setTitleValue(docInfo.title || '');
+    setTitleValue(localDocInfo.title || '');
     setIsEditing(true);
   };
 
   const handleTitleSubmit = async () => {
-    if (titleValue.trim() && titleValue.trim() !== docInfo.title) {
+    if (titleValue.trim() && titleValue.trim() !== localDocInfo.title) {
       try {
-        await updateDocument(docInfo.id, { title: titleValue.trim() });
-        onRename?.(docInfo.id, titleValue.trim()); // 부모에 알림
-      } catch (err) {
+        await updateDocument(localDocInfo.id, { title: titleValue.trim() });
+        onRename?.(localDocInfo.id, titleValue.trim());
+        setLocalDocInfo((prev) => ({ ...prev, title: titleValue.trim() }));
+      } catch {
         alert('이름 변경에 실패했습니다');
       }
     }
     setIsEditing(false);
   };
 
-  // 검수자 배정 핸들러
   const handleAssignStart = async () => {
     setIsAssigning(true);
     try {
-      const res = await assignReviewer(docInfo.id, user.id);
+      await assignReviewer(localDocInfo.id, user.id);
       setShowAssignMsg(true);
+      setLocalDocInfo((prev) => ({ ...prev, status: 'reviewing' }));
     } catch (err) {
       console.error('검수 시작 실패:', err);
       alert('검수 시작에 실패했습니다.');
@@ -87,7 +136,7 @@ function DocumentInfo({
       return;
     setIsSubmitting(true);
     try {
-      await submitReview(docInfo.id, status, comment);
+      await submitReview(localDocInfo.id, status, comment);
       alert(status === 'approved' ? '승인되었습니다.' : '반려되었습니다.');
       onClose();
     } catch {
@@ -97,168 +146,162 @@ function DocumentInfo({
     }
   };
 
-  // 진행률
-  useEffect(() => {
-    if (!isOpen || !docInfo.id) return;
-    if (!['reviewing', 'approved', 'rejected'].includes(docInfo.status)) return;
-
-    const fetchProgress = async () => {
-      try {
-        const res = await getReviewProgress(docInfo.id);
-        setReviewProgress(res.data);
-      } catch (err) {
-        console.error('검수 진행률 로드 실패: ', err);
-      }
-    };
-
-    fetchProgress();
-    const interval = setInterval(fetchProgress, 5000);
-    return () => clearInterval(interval);
-  }, [isOpen, docInfo.id]);
-
   if (!isOpen) return null;
 
   return (
-    <ModalOverlay onClick={onClose}>
-      <ModalContainer onClick={(e) => e.stopPropagation()}>
-        <CloseButton onClick={onClose}>
-          <img src={CloseIcon} alt="닫기" />
-        </CloseButton>
+    <>
+      <ModalOverlay onClick={onClose}>
+        <ModalContainer onClick={(e) => e.stopPropagation()}>
+          <CloseButton onClick={onClose}>
+            <img src={CloseIcon} alt="닫기" />
+          </CloseButton>
 
-        <ModalContent>
-          <div className="modal-top">
-            <DocThumbnail>
-              {docInfo.thumbnail || docInfo.pages?.[0]?.image_key ? (
-                <img
-                  src={
-                    docInfo.thumbnail
-                      ? `http://localhost:9000/documents/${docInfo.thumbnail}`
-                      : `http://localhost:9000/documents/${docInfo.pages[0].image_key}`
-                  }
-                  alt={docInfo.title}
-                />
-              ) : (
-                <Placeholder />
-              )}
-            </DocThumbnail>
-            <div className="info-text">
-              <div className="title-row">
-                <BookmarkBtn $active={docInfo.is_favorite} onClick={onFavorite}>
+          <ModalContent>
+            <div className="modal-top">
+              <DocThumbnail>
+                {localDocInfo.thumbnail ||
+                localDocInfo.pages?.[0]?.image_key ? (
                   <img
-                    src={docInfo.is_favorite ? Bookmarked : EmptyBookmark}
-                    alt="즐겨찾기"
-                  />
-                </BookmarkBtn>
-                {isEditing ? (
-                  <TitleInput
-                    autoFocus
-                    value={titleValue}
-                    onChange={(e) => setTitleValue(e.target.value)}
-                    onBlur={handleTitleSubmit}
-                    onKeyDown={(e) => e.key === 'Enter' && handleTitleSubmit()}
+                    src={
+                      localDocInfo.thumbnail
+                        ? `http://localhost:9000/documents/${localDocInfo.thumbnail}`
+                        : `http://localhost:9000/documents/${localDocInfo.pages[0].image_key}`
+                    }
+                    alt={localDocInfo.title}
                   />
                 ) : (
-                  <TitleText onClick={handleTitleClick}>
-                    {docInfo.title}
-                  </TitleText>
+                  <Placeholder />
                 )}
+              </DocThumbnail>
+              <div className="info-text">
+                <div className="title-row">
+                  <BookmarkBtn
+                    $active={localDocInfo.is_favorite}
+                    onClick={onFavorite}
+                  >
+                    <img
+                      src={
+                        localDocInfo.is_favorite ? Bookmarked : EmptyBookmark
+                      }
+                      alt="즐겨찾기"
+                    />
+                  </BookmarkBtn>
+                  {isEditing ? (
+                    <TitleInput
+                      autoFocus
+                      value={titleValue}
+                      onChange={(e) => setTitleValue(e.target.value)}
+                      onBlur={handleTitleSubmit}
+                      onKeyDown={(e) =>
+                        e.key === 'Enter' && handleTitleSubmit()
+                      }
+                    />
+                  ) : (
+                    <TitleText onClick={handleTitleClick}>
+                      {localDocInfo.title}
+                    </TitleText>
+                  )}
+                </div>
+                <p>팀: {localDocInfo.organization_name ?? '-'}</p>
+                <p>공유자: {localDocInfo.uploaded_by_name || '관리자'}</p>
+                <p>생성일: {formatDate(localDocInfo.created_at)}</p>
+                <p>수정일: {formatDate(localDocInfo.updated_at)}</p>
+                <ButtonGroup>
+                  <ActionButton
+                    borderRadius="0.5rem"
+                    $primary
+                    onClick={onOpenDoc}
+                  >
+                    문서 열기
+                  </ActionButton>
+                  <ActionButton
+                    borderRadius="0.5rem"
+                    onClick={() => setIsExportModalOpen(true)}
+                    disabled={isDownloading}
+                  >
+                    {isDownloading ? '내보내는 중...' : '내보내기'}
+                  </ActionButton>
+                  <ActionButton
+                    borderRadius="0.5rem"
+                    $danger
+                    onClick={onDelete}
+                  >
+                    삭제
+                  </ActionButton>
+                </ButtonGroup>
               </div>
-
-              <p>팀: {docInfo.organization_name ?? '-'}</p>
-              <p>공유자: {docInfo.uploaded_by_name || '관리자'}</p>
-              <p>생성일: {formatDate(docInfo.created_at)}</p>
-              <p>수정일: {formatDate(docInfo.updated_at)}</p>
-
-              <ButtonGroup>
-                <ActionButton
-                  borderRadius="0.5rem"
-                  $primary
-                  onClick={onOpenDoc}
-                >
-                  문서 열기
-                </ActionButton>
-                <ActionButton
-                  borderRadius="0.5rem"
-                  onClick={onDownload}
-                  disabled={isDownloading}
-                >
-                  {isDownloading ? '내보내는 중...' : '내보내기'}
-                </ActionButton>
-                <ActionButton borderRadius="0.5rem" $danger onClick={onDelete}>
-                  삭제
-                </ActionButton>
-              </ButtonGroup>
             </div>
-          </div>
-          <Divider />
-          <ProgressSection>
-            <StatusRow>
-              <StatusDot $status={docInfo.status} />
-              <StatusText $status={docInfo.status}>
-                {docInfo.status === 'pending'
-                  ? '검수 대기'
-                  : docInfo.status === 'detecting'
-                    ? '탐지 중'
-                    : docInfo.status === 'detected'
-                      ? '탐지 완료'
-                      : docInfo.status === 'reviewing'
-                        ? '검수 중'
-                        : docInfo.status === 'approved'
-                          ? '검수 완료'
-                          : docInfo.status === 'rejected'
-                            ? '반려'
-                            : '-'}
-              </StatusText>
-              {/* 탐지 완료 뜨면 검수자 배정 버튼 뜨도록 하기 동시에 검수 시작 */}
-              {docInfo.status === 'detected' && isAdmin && (
-                <AssignWrapper>
-                  <AssignBtn onClick={handleAssignStart} disabled={isAssigning}>
-                    {isAssigning ? '배정 중...' : '검수 시작'}
-                  </AssignBtn>
-                  {showAssignMsg && (
-                    <AssignSub>검수 시작. 검수자를 배정합니다</AssignSub>
-                  )}
-                </AssignWrapper>
+
+            <Divider />
+
+            <ProgressSection>
+              <StatusRow>
+                <StatusDot $status={localDocInfo.status} />
+                <StatusText $status={localDocInfo.status}>
+                  {STATUS_LABEL[localDocInfo.status] ?? '-'}
+                </StatusText>
+                {localDocInfo.status === 'detected' && (
+                  <AssignWrapper>
+                    <AssignBtn
+                      onClick={handleAssignStart}
+                      disabled={isAssigning}
+                    >
+                      {isAssigning ? '배정 중...' : '검수 시작'}
+                    </AssignBtn>
+                    {showAssignMsg && (
+                      <AssignSub>검수 시작. 검수자를 배정합니다</AssignSub>
+                    )}
+                  </AssignWrapper>
+                )}
+              </StatusRow>
+
+              {['reviewing', 'approved', 'rejected'].includes(
+                localDocInfo.status,
+              ) && (
+                <>
+                  <ProgressLabel>
+                    ● 검수 진행률: {reviewProgress?.progress_percent ?? 0}%
+                  </ProgressLabel>
+                  <ProgressBarContainer>
+                    <ProgressBar
+                      $width={reviewProgress?.progress_percent || 0}
+                    />
+                  </ProgressBarContainer>
+                  {isAdmin &&
+                    reviewProgress?.progress_percent === 100 &&
+                    localDocInfo.status === 'reviewing' && (
+                      <DocBtnGroup>
+                        <DocApproveBtn
+                          onClick={() => handleSubmit('approved')}
+                          disabled={isSubmitting}
+                        >
+                          승인
+                        </DocApproveBtn>
+                        <DocRejectBtn
+                          onClick={() => handleSubmit('rejected')}
+                          disabled={isSubmitting}
+                        >
+                          반려
+                        </DocRejectBtn>
+                      </DocBtnGroup>
+                    )}
+                </>
               )}
-            </StatusRow>
-            {['reviewing', 'approved', 'rejected'].includes(docInfo.status) && (
-              <>
-                <ProgressLabel>
-                  ● 검수 진행률: {reviewProgress?.progress_percent ?? 0}%
-                </ProgressLabel>
-                <ProgressBarContainer>
-                  <ProgressBar $width={reviewProgress?.progress_percent || 0} />
-                </ProgressBarContainer>
-                {isAdmin &&
-                  reviewProgress?.progress_percent === 100 &&
-                  docInfo.status === 'reviewing' && (
-                    <DocBtnGroup>
-                      <DocApproveBtn
-                        onClick={() => handleSubmit('approved')}
-                        disabled={isSubmitting}
-                      >
-                        승인
-                      </DocApproveBtn>
-                      <DocRejectBtn
-                        onClick={() => handleSubmit('rejected')}
-                        disabled={isSubmitting}
-                      >
-                        반려
-                      </DocRejectBtn>
-                    </DocBtnGroup>
-                  )}
-              </>
-            )}
-          </ProgressSection>
-        </ModalContent>
-      </ModalContainer>
-    </ModalOverlay>
+            </ProgressSection>
+          </ModalContent>
+        </ModalContainer>
+      </ModalOverlay>
+
+      <ExportModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        docId={localDocInfo.id}
+      />
+    </>
   );
 }
 
 export default DocumentInfo;
-
-// --- 스타일 정의 ---
 
 const ModalOverlay = styled.div`
   position: fixed;
@@ -289,7 +332,6 @@ const CloseButton = styled.button`
   cursor: pointer;
   img {
     width: 3rem;
-    opacity: 1;
   }
 `;
 
@@ -301,7 +343,6 @@ const ModalContent = styled.div`
     padding-bottom: 1rem;
     padding-top: 1rem;
   }
-
   .info-text {
     display: flex;
     flex-direction: column;
@@ -311,26 +352,19 @@ const ModalContent = styled.div`
     color: #0f172a;
     font-size: 1.3rem;
     font-weight: 300;
-
     .title-row {
       margin-bottom: auto;
       display: flex;
       align-items: center;
       gap: 0.2rem;
       padding-top: 1rem;
-
-      h3 {
-        font-size: 2rem;
-        color: #0f172a;
-        margin: 0;
-        font-weight: 300;
-      }
     }
   }
   p {
     margin: 0.3rem 0;
   }
 `;
+
 const statusColors = {
   pending: '#94a3b8',
   detecting: '#f59e0b',
@@ -391,7 +425,6 @@ const TitleText = styled.h3`
   position: relative;
   display: inline-block;
   white-space: nowrap;
-
   &::after {
     content: '';
     position: absolute;
@@ -402,7 +435,6 @@ const TitleText = styled.h3`
     background: rgba(15, 23, 42, 0.6);
     transition: width 0.3s ease;
   }
-
   &:hover::after {
     width: 100%;
   }
@@ -447,12 +479,7 @@ const ActionButton = styled(Button)`
   font-size: 1.3rem;
   font-weight: 300;
   cursor: pointer;
-  ${(props) =>
-    props.$danger &&
-    `
-    background-color: #ef4444;
-    color: #fafaf8;
-  `}
+  ${(props) => props.$danger && `background-color: #ef4444; color: #fafaf8;`}
 `;
 
 const Divider = styled.div`
@@ -522,11 +549,13 @@ const ProgressBar = styled.div`
   border-radius: 10rem;
   transition: width 0.5s ease-out;
 `;
+
 const DocBtnGroup = styled.div`
   display: flex;
   gap: 0.8rem;
   margin-top: 0.5rem;
 `;
+
 const DocApproveBtn = styled.button`
   flex: 1;
   padding: 0.6rem;

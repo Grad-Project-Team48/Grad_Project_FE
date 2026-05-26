@@ -24,7 +24,7 @@ function InvitationAccept() {
         const res = await getInvitation(token);
         setInvitation(res.data);
       } catch {
-        setError('유효하지 않거나 만료된 초대 링크예요.');
+        setError('유효하지 않거나 만료된 초대 링크입니다.');
       } finally {
         setIsLoading(false);
       }
@@ -37,7 +37,7 @@ function InvitationAccept() {
     try {
       await acceptInvitation(token);
       alert(`${invitation?.organization_name ?? '팀'}에 합류했습니다!`);
-      navigate('/recent');
+      navigate('/dashboard');
     } catch {
       setError('초대 수락에 실패했습니다. 다시 시도해주세요.');
     } finally {
@@ -94,7 +94,6 @@ const Container = styled.div`
 const Card = styled.div`
   background: #fafaf8;
   padding: 4rem;
-  border-radius: 0.5rem;
   box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
   width: 44rem;
   display: flex;
@@ -121,7 +120,9 @@ const Desc = styled.p`
   text-align: center;
   margin: 0;
   line-height: 1.6;
-  strong { font-weight: 500; }
+  strong {
+    font-weight: 500;
+  }
 `;
 
 const InvitedBy = styled.p`
@@ -148,8 +149,14 @@ const ActionBtn = styled.button`
   font-family: 'GMarket Sans';
   cursor: pointer;
   transition: background 0.2s;
-  &:hover:not(:disabled) { background: #1450a3; }
-  &:disabled { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+  &:hover:not(:disabled) {
+    background: #1450a3;
+  }
+  &:disabled {
+    background: #e2e8f0;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
 `;
 
 const CancelBtn = styled.button`
@@ -162,7 +169,9 @@ const CancelBtn = styled.button`
   font-family: 'GMarket Sans';
   color: #64748b;
   cursor: pointer;
-  &:hover { background: #f1f5f9; }
+  &:hover {
+    background: #f1f5f9;
+  }
 `;
 
 const Center = styled.div`
