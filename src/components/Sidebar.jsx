@@ -5,13 +5,17 @@ import styled from 'styled-components';
 import useOutsideClick from '../hooks/useOutsideClick';
 import Dropdown from './Dropdown';
 import TeamIcon from '../assets/icon_user_profile.svg';
-import SearchIcon from '../assets/icon_search.svg';
 import SidebarIcon from '../assets/icon_sidebar.svg';
 import PlusIcon from '../assets/icon_plus.svg';
 import ToggleIcon from '../assets/btn_toggle.svg';
 import TeamSpaceModal from './TeamSpaceModal';
+import Logo from './logo/Logo';
 import { setOrganization } from '../redux/slices/authSlice';
-import { getMyOrganizations, switchOrganization, createOrganization } from '../api/organization';
+import {
+  getMyOrganizations,
+  switchOrganization,
+  createOrganization,
+} from '../api/organization';
 
 const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
   const navigate = useNavigate();
@@ -28,12 +32,13 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
       const res = await getMyOrganizations();
       setTeams(res.data || []);
     } catch (err) {
-      console.error('팀 목록 로드 실패: ', err);
+      console.error('팀 목록 로드 실패:', err);
     }
   };
 
-  useEffect(() => { fetchTeams(); }, []);
-
+  useEffect(() => {
+    fetchTeams();
+  }, []);
   useOutsideClick(teamSectionRef, () => setIsTeamOpen(false));
 
   const handleTeamClick = async (team) => {
@@ -58,61 +63,82 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
   return (
     <>
       <SidebarContainer $isOpen={isOpen} ref={ref}>
-        <SearchWrapper>
-          <input type="text" />
-          <img src={SearchIcon} alt="search" />
-        </SearchWrapper>
+        <TeamSection ref={teamSectionRef}>
+          <TeamHeader onClick={() => setIsTeamOpen(!isTeamOpen)}>
+            <div className="team-info">
+              <span>{activeOrg?.name ?? '팀스페이스'}</span>
+            </div>
+            <ToggleBtn
+              src={ToggleIcon}
+              $isOpen={isTeamOpen}
+              alt="teamspace toggle"
+            />
+          </TeamHeader>
+
+          {/* 드롭다운을 TeamHeader 밖으로 */}
+          <TeamDropdown $isOpen={isTeamOpen}>
+            {teams.map((team) => (
+              <DropdownItem
+                key={team.id}
+                $isSelected={activeOrg?.id === team.id}
+                onClick={() => handleTeamClick(team)}
+              >
+                <span>{team.name}</span>
+              </DropdownItem>
+            ))}
+            <DropdownItem
+              onClick={() => {
+                setIsTeamModalOpen(true);
+                setIsTeamOpen(false);
+              }}
+            >
+              <img
+                src={PlusIcon}
+                alt="+"
+                style={{ width: '1.2rem', marginRight: '0.8rem' }}
+              />
+              <span style={{ textAlign: 'left', flex: 'none' }}>
+                새로 만들기
+              </span>
+            </DropdownItem>
+          </TeamDropdown>
+
+          <TeamMenuItem onClick={() => navigate('/dashboard')}>
+            <span>대시보드</span>
+          </TeamMenuItem>
+          <TeamMenuItem
+            onClick={() => navigate(`/team/${activeOrg?.id}/manage`)}
+          >
+            <span>관리</span>
+          </TeamMenuItem>
+        </TeamSection>
+
+        <Divider />
 
         <MenuSection>
           <MenuItem onClick={() => navigate('/new-document')}>
             <img src={PlusIcon} alt="new document" className="menu-icon plus" />
             <span>새 문서</span>
           </MenuItem>
-          <MenuItem onClick={() => navigate('/recent')}><span>최근 항목</span></MenuItem>
-          <MenuItem onClick={() => navigate('/reviews')}><span>내 검수 목록</span></MenuItem>
-          <MenuItem onClick={() => navigate('/favorites')}><span>즐겨찾기</span></MenuItem>
-          <MenuItem onClick={() => navigate('/trashed')}><span>휴지통</span></MenuItem>
+          <MenuItem onClick={() => navigate('/reviews')}>
+            <span>내 검수 목록</span>
+          </MenuItem>
+          <MenuItem onClick={() => navigate('/favorites')}>
+            <span>즐겨찾기</span>
+          </MenuItem>
+          <MenuItem onClick={() => navigate('/trashed')}>
+            <span>휴지통</span>
+          </MenuItem>
+          <Divider />
         </MenuSection>
-
-        <Divider />
-
-        <TeamSection ref={teamSectionRef}>
-          <TeamHeader onClick={() => setIsTeamOpen(!isTeamOpen)}>
-            <div className="team-info">
-              <img src={TeamIcon} alt="team" className="team-profile" />
-              <span>{activeOrg?.name ?? '팀스페이스'}</span>
-            </div>
-            <ToggleBtn src={ToggleIcon} $isOpen={isTeamOpen} alt="teamspace toggle" />
-            {isTeamOpen && (
-              <Dropdown width="26rem" left="1.5rem" top="4.5rem">
-                {teams.map((team) => (
-                  <DropdownItem
-                    key={team.id}
-                    $isSelected={activeOrg?.id === team.id}
-                    onClick={(e) => { e.stopPropagation(); handleTeamClick(team); }}
-                  >
-                    <span>{team.name}</span>
-                    {/* {team.is_personal && <Tag>나의 워크스페이스</Tag>} */}
-                  </DropdownItem>
-                ))}
-                <DropdownItem
-                  onClick={(e) => { e.stopPropagation(); setIsTeamModalOpen(true); setIsTeamOpen(false); }}
-                >
-                  <img src={PlusIcon} alt="+" style={{ width: '1.2rem', marginRight: '0.8rem' }} />
-                  <span style={{ textAlign: 'left', flex: 'none' }}>새로 만들기</span>
-                </DropdownItem>
-              </Dropdown>
-            )}
-          </TeamHeader>
-          <TeamMenuItem onClick={() => navigate(`/dashboard/${activeOrg?.id}`)}>대시보드</TeamMenuItem>
-          <TeamMenuItem onClick={() => navigate(`/team/${activeOrg?.id}/manage`)}>관리</TeamMenuItem>
-        </TeamSection>
-
-        <Divider />
 
         <BookmarkBtn onClick={() => setIsOpen(!isOpen)}>
           <img src={SidebarIcon} alt="sidebar" />
         </BookmarkBtn>
+
+        <LogoWrapper onClick={() => navigate('/dashboard')}>
+          <Logo />
+        </LogoWrapper>
       </SidebarContainer>
 
       <TeamSpaceModal
@@ -127,13 +153,13 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
 export default Sidebar;
 
 const SidebarContainer = styled.aside`
-  width: 32rem;
+  width: 28rem;
   height: 100vh;
-  background: #fff;
+  background: #fafaf8;
   box-shadow: 5px 0 10px 0 rgba(0, 0, 0, 0.25);
   position: fixed;
-  top: 4.5rem;
-  left: ${(props) => (props.$isOpen ? '0' : '-32rem')};
+  top: 4rem;
+  left: ${(props) => (props.$isOpen ? '0' : '-28rem')};
   transition: left 0.3s ease-in-out;
   padding: 2rem 1rem;
   z-index: 999;
@@ -145,7 +171,7 @@ const SidebarContainer = styled.aside`
 
 const BookmarkBtn = styled.button`
   position: absolute;
-  top: 1.9rem;
+  top: 1.5rem;
   right: -4rem;
   width: 4rem;
   height: 4rem;
@@ -159,29 +185,11 @@ const BookmarkBtn = styled.button`
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  img { width: 3rem; }
-  &:hover { filter: brightness(0.9); }
-`;
-
-const SearchWrapper = styled.div`
-  position: relative;
-  margin-bottom: 1.5rem;
-  input {
-    width: 100%;
-    height: 4rem;
-    opacity: 0.5;
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
-    padding: 0.8rem 3.5rem 0.8rem 1rem;
-    border: 1px solid #2f3d55;
-    border-radius: 0.5rem;
-    font-size: 1.6rem;
-  }
   img {
-    position: absolute;
-    right: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1.8rem;
+    width: 3rem;
+  }
+  &:hover {
+    filter: brightness(0.9);
   }
 `;
 
@@ -202,8 +210,15 @@ const MenuItem = styled.div`
   cursor: pointer;
   border-radius: 0.5rem;
   transition: all 0.2s ease;
-  img { width: 1.6rem; height: auto; flex-shrink: 0; }
-  span { flex: 1; text-align: right; }
+  img {
+    width: 1.6rem;
+    height: auto;
+    flex-shrink: 0;
+  }
+  span {
+    flex: 1;
+    text-align: right;
+  }
   &:hover {
     background-color: #75849c4d;
     box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
@@ -229,9 +244,17 @@ const DropdownItem = styled.div`
   cursor: pointer;
   border-radius: 0.5rem;
   transition: all 0.2s ease;
-  background-color: ${(props) => props.$isSelected ? 'rgba(26, 97, 196, 0.15)' : 'transparent'};
-  img { width: 1.6rem; height: auto; flex-shrink: 0; }
-  span { flex: 1; text-align: right; }
+  background-color: ${(props) =>
+    props.$isSelected ? 'rgba(26, 97, 196, 0.15)' : 'transparent'};
+  img {
+    width: 1.6rem;
+    height: auto;
+    flex-shrink: 0;
+  }
+  span {
+    flex: 1;
+    text-align: right;
+  }
   &:hover {
     background-color: rgba(26, 97, 196, 0.3);
     box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
@@ -240,7 +263,11 @@ const DropdownItem = styled.div`
 
 const TeamSection = styled.div`
   position: relative;
-  .team-info { display: flex; align-items: center; gap: 0.2rem; }
+  .team-info {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+  }
 `;
 
 const TeamHeader = styled.div`
@@ -248,9 +275,22 @@ const TeamHeader = styled.div`
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
+  background-color: rgba(26, 97, 196, 0.3);
+  border-radius: 0.5rem;
   font-size: 1.7rem;
+  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
+
   cursor: pointer;
-  .team-profile { width: 2.4rem; }
+`;
+const TeamDropdown = styled.div`
+  margin-top: 0.3rem;
+  background-color: rgba(117, 132, 156, 0.5);
+  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
+  border-radius: 0.5rem;
+
+  overflow: hidden;
+  max-height: ${(props) => (props.$isOpen ? '30rem' : '0')};
+  transition: max-height 0.3s ease;
 `;
 
 const ToggleBtn = styled.img`
@@ -262,14 +302,18 @@ const ToggleBtn = styled.img`
 const TeamMenuItem = styled(MenuItem)`
   text-align: right;
   margin: 0.2rem;
-  &.active { background-color: #cbd5e1; }
+  &.active {
+    background-color: #cbd5e1;
+  }
 `;
 
-const Tag = styled.span`
-  font-size: 1rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 10rem;
-  background: rgba(26, 97, 196, 0.1);
-  color: #1a61c4;
-  flex-shrink: 0;
+const LogoWrapper = styled.div`
+  margin-top: auto;
+  margin-bottom: 8rem;
+  background-color: #fff;
+  box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
+  align-self: center;
+  padding: 15px 30px;
+  cursor: pointer;
+  transition: transform 0.2s;
 `;
