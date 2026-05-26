@@ -26,9 +26,7 @@ function PageCanvas({ currentPageObj, piiRegions, aspectRatio }) {
               $w={region.width * 100}
               $h={region.height * 100}
               $grade={region.confidence_grade}
-            >
-              <span className="pii-label">{getPiiLabel(region.pii_type)}</span>
-            </PiiBox>
+            />
           ))}
       </DetectionOverlay>
     </Canvas>
@@ -41,7 +39,7 @@ const Canvas = styled.div`
   position: relative;
   width: 70rem;
   aspect-ratio: 1 / ${(props) => props.$ratio};
-  background-color: #fff;
+  background-color: #fafaf8;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
@@ -73,29 +71,12 @@ const PiiBox = styled.div.attrs((props) => ({
   },
 }))`
   position: absolute;
-  border: 1px solid ${(props) => getConfidenceColor(props.$grade)};
+  border: 2.5px solid ${(props) => getConfidenceColor(props.$grade)};
   background: none;
   pointer-events: auto;
   transition: background 0.2s;
 
   &:hover {
     background: ${(props) => getConfidenceColor(props.$grade)}26;
-    .pii-label {
-      display: block;
-    }
-  }
-
-  .pii-label {
-    display: none;
-    position: absolute;
-    top: -1.3rem;
-    left: -1px;
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 1rem;
-    font-weight: 500;
-    padding: 0.1rem 0.1rem;
-    border-radius: 2px 2px 0 0;
-    white-space: nowrap;
-    background: ${(props) => getConfidenceColor(props.$grade)};
   }
 `;

@@ -1,16 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import styled from 'styled-components';
-import { updatePiiRegion } from '../../../api/documents';
-import {
-  PII_TYPES,
-  getPiiLabel,
-  getConfidenceColor,
-} from '../../../constants/piiTypes';
+import { getConfidenceColor } from '../../../constants/piiTypes';
 
-const getImageUrl = (imageKey) => {
-  if (!imageKey) return '';
-  return `http://localhost:9000/documents/${imageKey}`;
-};
+const getImageUrl = (imageKey) =>
+  imageKey ? `http://localhost:9000/documents/${imageKey}` : '';
 
 function ReviewCanvas({
   currentPageObj,
@@ -29,7 +22,6 @@ function ReviewCanvas({
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState(null);
   const [dragCurrent, setDragCurrent] = useState(null);
-  const [typePopup, setTypePopup] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState(null);
 
   const mainImageUrl = getImageUrl(currentPageObj?.image_key);
@@ -42,10 +34,20 @@ function ReviewCanvas({
     };
   };
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsDragging(false);
+        setDragStart(null);
+        setDragCurrent(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const handleMouseDown = (e) => {
-    if (isLocked) return;
-    if (activeTool !== 'draw') return;
-    if (typePopup) return;
+    if (isLocked || activeTool !== 'draw') return;
     e.preventDefault();
     const coords = getNormCoords(e);
     setDragStart(coords);
@@ -55,17 +57,15 @@ function ReviewCanvas({
   };
 
   const handleMouseMove = (e) => {
-    if (isLocked) return;
-    if (!isDragging || activeTool !== 'draw') return;
+    if (isLocked || !isDragging || activeTool !== 'draw') return;
     e.preventDefault();
-    setDragCurrent(getNormCoords(e));
     const coords = getNormCoords(e);
+    setDragCurrent(coords);
     onCursorMove?.(coords.x, coords.y);
   };
 
   const handleMouseUp = (e) => {
-    if (isLocked) return;
-    if (!isDragging || activeTool !== 'draw') return;
+    if (isLocked || !isDragging || activeTool !== 'draw') return;
     setIsDragging(false);
 
     const end = getNormCoords(e);
@@ -74,42 +74,25 @@ function ReviewCanvas({
     const w = Math.abs(end.x - dragStart.x);
     const h = Math.abs(end.y - dragStart.y);
 
-    if (w < 0.01 || h < 0.01) {
-      setDragStart(null);
-      setDragCurrent(null);
-      return;
-    }
-
-    const rect = canvasRef.current.getBoundingClientRect();
-    setTypePopup({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      normBox: { x, y, width: w, height: h },
-    });
-
     setDragStart(null);
     setDragCurrent(null);
-  };
 
-  const handleSelectType = async (piiType) => {
-    if (!typePopup) return;
-    const { normBox } = typePopup;
-    setTypePopup(null);
+    if (w < 0.01 || h < 0.01) return;
+    if (!window.confirm('영역을 추가하시겠습니까?')) return;
 
-    await onAddRegion({
+    onAddRegion({
       page_id: currentPageObj.id,
-      pii_type: piiType,
+      pii_type: 'other',
       masking_type: maskingType,
-      x: normBox.x,
-      y: normBox.y,
-      width: normBox.width,
-      height: normBox.height,
+      x,
+      y,
+      width: w,
+      height: h,
     });
   };
 
   const handleRegionClick = (e, region) => {
-    if (isLocked) return;
-    if (activeTool !== 'select') return;
+    if (isLocked || activeTool !== 'select') return;
     e.stopPropagation();
     setSelectedRegion(region.id === selectedRegion ? null : region.id);
   };
@@ -153,7 +136,6 @@ function ReviewCanvas({
               $isLocked={isLocked}
               onClick={(e) => handleRegionClick(e, region)}
             >
-              <span className="pii-label">{getPiiLabel(region.pii_type)}</span>
               {selectedRegion === region.id && !isLocked && (
                 <RegionToolbar>
                   <RegionToolBtn
@@ -182,28 +164,6 @@ function ReviewCanvas({
         )}
       </DetectionOverlay>
 
-      {typePopup && (
-        <TypePopup
-          style={{ left: `${typePopup.x}px`, top: `${typePopup.y}px` }}
-        >
-          <TypePopupTitle>개인정보 유형 선택</TypePopupTitle>
-          <TypeGrid>
-            {PII_TYPES.map((type) => (
-              <TypeBtn
-                key={type.value}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSelectType(type.value);
-                }}
-              >
-                {type.label}
-              </TypeBtn>
-            ))}
-          </TypeGrid>
-          <TypeCancelBtn onClick={() => setTypePopup(null)}>취소</TypeCancelBtn>
-        </TypePopup>
-      )}
-
       <CursorOverlay>
         {Object.entries(cursors ?? {}).map(([userId, cursor]) => (
           <OtherCursor
@@ -231,7 +191,7 @@ const Canvas = styled.div`
   position: relative;
   width: 70rem;
   aspect-ratio: 1 / ${(props) => props.$ratio};
-  background-color: #fff;
+  background-color: #fafaf8;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
@@ -270,10 +230,7 @@ const PiiBox = styled.div.attrs((props) => ({
   },
 }))`
   position: absolute;
-  border: 1px solid ${(props) => getConfidenceColor(props.$grade)};
-  .pii-label {
-    background: ${(props) => getConfidenceColor(props.$grade)};
-  }
+  border: 2.5px solid ${(props) => getConfidenceColor(props.$grade)};
   background: ${(props) =>
     props.$selected ? 'rgba(239, 68, 68, 0.1)' : 'none'};
   pointer-events: ${(props) => (props.$isLocked ? 'none' : 'auto')};
@@ -284,27 +241,8 @@ const PiiBox = styled.div.attrs((props) => ({
       : props.$tool === 'select'
         ? 'pointer'
         : 'crosshair'};
-
   &:hover {
     background: ${(props) => getConfidenceColor(props.$grade)}26;
-    .pii-label {
-      display: block;
-    }
-  }
-
-  .pii-label {
-    display: none;
-    position: absolute;
-    top: -1.3rem;
-    left: -1px;
-    background: rgba(47, 61, 85, 0.6);
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 1rem;
-    font-weight: 500;
-    padding: 0.1rem 0.3rem;
-    border-radius: 2px 2px 0 0;
-    white-space: nowrap;
-    pointer-events: none;
   }
 `;
 
@@ -333,67 +271,9 @@ const RegionToolBtn = styled.button`
 
 const PreviewBox = styled.div`
   position: absolute;
-  border: 2px dashed #1a61c4;
+  border: 2.5px dashed #1a61c4;
   background: rgba(26, 97, 196, 0.1);
   pointer-events: none;
-`;
-
-const TypePopup = styled.div`
-  position: absolute;
-  background: #fafaf8;
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-  padding: 1.2rem;
-  z-index: 200;
-  pointer-events: auto;
-  min-width: 22rem;
-`;
-
-const TypePopupTitle = styled.p`
-  font-size: 1.3rem;
-  font-weight: 300;
-  color: #0f172a;
-  margin-bottom: 1rem;
-  text-align: center;
-`;
-
-const TypeGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  margin-bottom: 0.8rem;
-`;
-
-const TypeBtn = styled.button`
-  background: #f1f5f9;
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
-  padding: 0.8rem 0.4rem;
-  font-size: 1.1rem;
-  font-family: 'GMarket Sans';
-  font-weight: 300;
-  cursor: pointer;
-  color: #0f172a;
-  transition: all 0.2s;
-  &:hover {
-    background: rgba(26, 97, 196, 0.1);
-    color: #1a61c4;
-  }
-`;
-
-const TypeCancelBtn = styled.button`
-  width: 100%;
-  background: none;
-  border: none;
-  font-size: 1.2rem;
-  font-family: 'GMarket Sans';
-  font-weight: 300;
-  color: #94a3b8;
-  cursor: pointer;
-  padding: 0.4rem;
-  &:hover {
-    color: #0f172a;
-  }
 `;
 
 const CursorOverlay = styled.div`

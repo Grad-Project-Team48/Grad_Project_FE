@@ -94,7 +94,7 @@ function DocSidebar({
             {!loading &&
               activeTab === 'pii' &&
               (piiRegions.length === 0 ? (
-                <StatusMsg>탐지된 영역이 없습니다.</StatusMsg>
+                <StatusMsg>탐지된 개인정보가 없습니다.</StatusMsg>
               ) : (
                 piiRegions.map((region) => {
                   const pageNum =
@@ -110,7 +110,12 @@ function DocSidebar({
                         if (page) onPageClick(page.page_number);
                       }}
                     >
-                      <RegionType $grade={region.confidence_grade}>{getPiiLabel(region.pii_type)}</RegionType>
+                      <ConfidenceDot $grade={region.confidence_grade}>
+                        <DotTooltip>
+                          신뢰도:{' '}
+                          {region.confidence_grade === 'high' ? '높음' : '중간'}
+                        </DotTooltip>
+                      </ConfidenceDot>
                       <RegionText>{region.original_text || '-'}</RegionText>
                       <RegionPage>pg.{pageNum}</RegionPage>
                     </RegionItem>
@@ -261,19 +266,42 @@ const RegionItem = styled.div`
   transition: all 0.3s ease;
 `;
 
-const RegionType = styled.span`
+const ConfidenceDot = styled.div`
+  position: relative;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
   background: ${(props) => getConfidenceColor(props.$grade)};
-  color: #FAFAF8;
-  padding: 0.5rem 0.5rem;
-  border-radius: 0.5rem;
-  font-size: 0.9rem;
-  font-weight: 300;
   flex-shrink: 0;
+  cursor: default;
+
+  &:hover > div {
+    opacity: 1;
+    pointer-events: auto;
+  }
+`;
+
+const DotTooltip = styled.div`
+  position: absolute;
+  left: 1.2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(15, 23, 42, 0.9);
+  color: #fafaf8;
+  font-size: 1rem;
+  font-weight: 300;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.4rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 10;
 `;
 
 const RegionText = styled.span`
   flex: 1;
-  color: #FAFAF8;
+  color: #fafaf8;
   font-weight: 300;
   overflow: hidden;
   text-overflow: ellipsis;

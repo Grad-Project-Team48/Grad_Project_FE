@@ -13,8 +13,13 @@ export function useDocActions(initialDocs = []) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const handleDocClick = (doc) => {
-    setSelectedDoc({ ...doc, progress: doc.progress ?? 0 });
+  const handleDocClick = async (doc) => {
+    try {
+      const res = await getDocument(doc.id);
+      setSelectedDoc(res.data ?? doc);
+    } catch {
+      setSelectedDoc(doc);
+    }
     setIsModalOpen(true);
   };
 

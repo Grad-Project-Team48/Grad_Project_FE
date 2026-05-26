@@ -28,6 +28,8 @@ function DocumentViewer() {
   const { id } = useParams();
   const navigate = useNavigate();
   const viewerRef = useRef(null);
+  const user = useSelector((state) => state.auth.user);
+
   const [docData, setDocData] = useState(null);
   const [piiRegions, setPiiRegions] = useState([]);
   const [activeJobId, setActiveJobId] = useState(null);
@@ -88,7 +90,7 @@ function DocumentViewer() {
     try {
       const newStatus = !docData.is_favorite;
       await updateDocument(id, { is_favorite: newStatus });
-      setDocData({ ...docData, is_favorite: newStatus });
+      setDocData((prev) => ({ ...prev, is_favorite: newStatus }));
     } catch (err) {
       console.error('즐겨찾기 수정 실패:', err);
     }
@@ -105,13 +107,13 @@ function DocumentViewer() {
     }
   };
 
-  //영역 추가
   const handleAddRegion = async (regionData) => {
     try {
       const res = await addPiiRegion(activeJobId, regionData);
       setPiiRegions((prev) => [...prev, res.data.data || res.data]);
     } catch (err) {
       console.error('영역 추가 실패:', err);
+      alert('영역 추가에 실패했습니다.');
     }
   };
 
@@ -137,6 +139,7 @@ function DocumentViewer() {
     }
     alert('검수를 시작할 수 없는 상태입니다.');
   };
+
   const totalPages = docData?.page_count || 0;
   const currentPageObj = docData?.pages?.find(
     (p) => p.page_number === currentPage,
@@ -159,7 +162,6 @@ function DocumentViewer() {
   const {
     users,
     cursors,
-    locks,
     sendCursorMove,
     lockArea,
     unlockArea,
@@ -167,22 +169,18 @@ function DocumentViewer() {
     getLockedBy,
   } = useCollaboration(id) ?? {};
 
-  // 페이지 변경 시 락 처리
   const pageAreaId = `page:${currentPage}`;
-  const isCurrentPageLocked = isAreaLocked(pageAreaId);
-  const lockedBy = getLockedBy(pageAreaId);
+  const isCurrentPageLocked = isAreaLocked?.(pageAreaId);
+  const lockedBy = getLockedBy?.(pageAreaId);
 
-  // 검수 모드 진입시 현제 페이지 락
   useEffect(() => {
-    if (isReviewMode) {
-      lockArea(pageAreaId);
-    } else {
-      unlockArea(pageAreaId);
-    }
-    return () => unlockArea(pageAreaId);
+    if (isReviewMode) lockArea?.(pageAreaId);
+    else unlockArea?.(pageAreaId);
+    return () => unlockArea?.(pageAreaId);
   }, [isReviewMode, currentPage]);
 
   if (loading) return <LoadingScreen>불러오는 중...</LoadingScreen>;
+
   return (
     <ViewerContainer>
       <DocHeader
@@ -195,7 +193,6 @@ function DocumentViewer() {
         onDelete={handleDelete}
         collaborate={users}
       />
-
       <MainBody>
         <DocSidebar
           isOpen={isSidebarOpen}
@@ -205,7 +202,6 @@ function DocumentViewer() {
           onPageClick={setCurrentPage}
           activeJobId={activeJobId}
         />
-
         <ViewerContent>
           <WorkSpace ref={viewerRef} $isPanning={isSpacePressed} {...panEvents}>
             <DocumentWrapper $scale={scale}>
@@ -233,7 +229,6 @@ function DocumentViewer() {
             </DocumentWrapper>
           </WorkSpace>
 
-          {/* 페이지 이동 버튼 */}
           <PageNavButtons>
             <PageNavBtn
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
@@ -254,6 +249,7 @@ function DocumentViewer() {
               <img src={ToggleBtn} alt="다음" />
             </PageNavBtn>
           </PageNavButtons>
+
           <ControlBar
             scale={scale}
             onZoomIn={zoomIn}
@@ -261,14 +257,14 @@ function DocumentViewer() {
             currentPage={currentPage}
             totalPages={totalPages}
             isReviewMode={isReviewMode}
-            onModeChange={setIsReviewMode}
+            onModeChange={handleModeChange}
             onPrevPage={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
             onNextPage={() =>
               setCurrentPage((prev) => Math.min(prev + 1, totalPages))
             }
-            onModeChange={handleModeChange}
           />
         </ViewerContent>
+
         {isReviewMode && (
           <ReviewSidebar
             isOpen={isReviewSidebarOpen}
@@ -281,6 +277,7 @@ function DocumentViewer() {
             onMaskingChange={setMaskingType}
             currentPage={currentPage}
             isLocked={isCurrentPageLocked}
+            docStatus={docData?.status}
           />
         )}
       </MainBody>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { useSelector } from 'react-redux';
 import IconDrag from '../../../assets/icon_drag.svg';
@@ -20,12 +21,16 @@ function ReviewSidebar({
   onMaskingChange,
   currentPage,
   isLocked,
+  docStatus,
 }) {
+  const navigate = useNavigate();
+
   const [checkedPages, setCheckedPages] = useState({});
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const organization = useSelector((state) => state.auth.organization);
   const isAdmin = organization?.my_role === 'admin';
+  const isCompleted = ['approved', 'rejected'].includes(docStatus);
 
   const totalPages = pages?.length || 0;
   const checkedCount = Object.values(checkedPages).filter(Boolean).length;
@@ -68,7 +73,7 @@ function ReviewSidebar({
       alert('저장에 실패했습니다.');
     }
   };
-  
+
   const handleSubmit = async (status) => {
     if (!isAllChecked) return;
     if (
@@ -80,7 +85,8 @@ function ReviewSidebar({
     setIsSubmitting(true);
     try {
       await submitReview(docId, status, comment);
-      alert(status === 'approved' ? '승인되었습니다.' : '반려되었습니다.');
+      alert(status === 'approved' ? '검수 완료됐습니다.' : '반려되었습니다.');
+      navigate('/dashboard');
     } catch {
       alert('처리에 실패했습니다.');
     } finally {
@@ -99,7 +105,7 @@ function ReviewSidebar({
               $active={activeTool === 'select'}
               onClick={() => !isLocked && onToolChange('select')}
               title="선택 도구"
-              $isLocked={isLocked}
+              $isLocked={isLocked || isCompleted}
             >
               <img src={IconClick} alt="선택" />
               <span>선택</span>
@@ -108,7 +114,7 @@ function ReviewSidebar({
               $active={activeTool === 'draw'}
               onClick={() => !isLocked && onToolChange('draw')}
               title="영역 추가"
-              $isLocked={isLocked}
+              $isLocked={isLocked || isCompleted}
             >
               <img src={IconDrag} alt="영역 추가" />
               <span>추가</span>
@@ -117,7 +123,29 @@ function ReviewSidebar({
         </Section>
 
         <SectionDivider />
+        <Section>
+          <SectionTitle>마스킹 유형</SectionTitle>
+          <MaskingRow>
+            {[
+              { value: 'black', label: '검정' },
+              { value: 'blur', label: '흐림' },
+              { value: 'pixel', label: '모자이크' },
+            ].map((type) => (
+              <MaskingBtn
+                key={type.value}
+                $active={maskingType === type.value}
+                $isLocked={isLocked || isCompleted}
+                onClick={() =>
+                  !isLocked && !isCompleted && onMaskingChange(type.value)
+                }
+              >
+                {type.label}
+              </MaskingBtn>
+            ))}
+          </MaskingRow>
+        </Section>
 
+        <SectionDivider />
         <Section>
           <PageList>
             {pages
@@ -129,7 +157,7 @@ function ReviewSidebar({
                     id={`page-${page.page_number}`}
                     checked={!!checkedPages[page.page_number]}
                     onChange={() => handleCheck(page.page_number)}
-                    disabled={isLocked}
+                    disabled={isLocked || isCompleted}
                   />
                   <label htmlFor={`page-${page.page_number}`}>
                     <p>pg.{page.page_number} 검수 완료</p>
@@ -149,7 +177,7 @@ function ReviewSidebar({
 
         <SectionDivider />
 
-        {isAdmin && (
+        {isAdmin && !isCompleted && (
           <BtnGroup>
             <ApproveBtn
               disabled={!isAllChecked || isSubmitting}
@@ -166,9 +194,11 @@ function ReviewSidebar({
           </BtnGroup>
         )}
 
-        {isAdmin && !isAllChecked && (
+        {isAdmin && !isCompleted && !isAllChecked && (
           <HintMsg>모든 페이지 검수 후 결정할 수 있습니다.</HintMsg>
         )}
+
+        {isCompleted && <HintMsg>검수가 완료된 문서입니다.</HintMsg>}
       </SidebarContent>
     </SidebarContainer>
   );
@@ -288,7 +318,30 @@ const ToolBtn = styled.button`
     background: rgba(26, 97, 196, 0.08);
   }
 `;
+const MaskingRow = styled.div`
+  display: flex;
+  gap: 0.5rem;
+`;
 
+const MaskingBtn = styled.button`
+  flex: 1;
+  padding: 0.6rem 0.4rem;
+  border: 1px solid
+    ${(props) => (props.$active ? '#1a61c4' : 'rgba(15,23,42,0.1)')};
+  border-radius: 0.5rem;
+  background: ${(props) =>
+    props.$active ? 'rgba(26, 97, 196, 0.1)' : 'transparent'};
+  cursor: ${(props) => (props.$isLocked ? 'not-allowed' : 'pointer')};
+  opacity: ${(props) => (props.$isLocked ? 0.5 : 1)};
+  font-size: 1rem;
+  font-family: 'GMarket Sans';
+  font-weight: 300;
+  color: ${(props) => (props.$active ? '#1a61c4' : '#0f172a')};
+  transition: all 0.2s;
+  &:hover:not(:disabled) {
+    background: rgba(26, 97, 196, 0.08);
+  }
+`;
 const Header = styled.div`
   display: flex;
   justify-content: space-between;
@@ -369,9 +422,12 @@ const ApproveBtn = styled.button`
   border: none;
   border-radius: 0.5rem;
   cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
-  background: ${(props) => (props.disabled ? '#e2e8f0' : '#1a61c4')};
+  background: ${(props) =>
+    props.disabled ? '#e2e8f0' : 'rgba(26, 97, 196, 0.8)'};
   color: ${(props) => (props.disabled ? '#94a3b8' : 'white')};
   transition: all 0.2s;
+  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
+
   &:hover:not(:disabled) {
     background: #1450a3;
   }
@@ -386,9 +442,11 @@ const RejectBtn = styled.button`
   border: none;
   border-radius: 0.5rem;
   cursor: ${(props) => (props.disabled ? 'not-allowed' : 'pointer')};
-  background: ${(props) => (props.disabled ? '#e2e8f0' : '#ef4444')};
+  background: ${(props) => (props.disabled ? '#e2e8f0' : '#75849C')};
   color: ${(props) => (props.disabled ? '#94a3b8' : 'white')};
   transition: all 0.2s;
+    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
+
   &:hover:not(:disabled) {
     background: #dc2626;
   }
