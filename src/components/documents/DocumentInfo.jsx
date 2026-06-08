@@ -5,6 +5,8 @@ import ExportModal from '../ExportModal';
 import CloseIcon from '../../assets/icon_close.svg';
 import EmptyBookmark from '../../assets/icon_bookmark.svg';
 import Bookmarked from '../../assets/icon_bookmarked.svg';
+import { useDialog } from '../../context/DialogContext';
+import { STATUS_LABEL, STATUS_COLOR } from '../../constants/docStatus';
 import {
   updateDocument,
   assignReviewer,
@@ -25,15 +27,6 @@ const formatDate = (dateStr) => {
   return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
 };
 
-const STATUS_LABEL = {
-  pending: '검수 대기',
-  detecting: '탐지 중',
-  detected: '탐지 완료',
-  reviewing: '검수 중',
-  approved: '검수 완료',
-  rejected: '반려',
-};
-
 function DocumentInfo({
   isOpen,
   onClose,
@@ -45,6 +38,7 @@ function DocumentInfo({
   onFavorite,
   onRename,
 }) {
+  const { showAlert, showConfirm } = useDialog();
   const [isEditing, setIsEditing] = useState(false);
   const [titleValue, setTitleValue] = useState('');
   const [showAssignMsg, setShowAssignMsg] = useState(false);
@@ -87,7 +81,7 @@ function DocumentInfo({
         const res = await getReviewProgress(docInfo.id);
         setReviewProgress(res.data);
       } catch (err) {
-        console.error('검수 진행률 로드 실패:', err);
+        await showAlert('검수 진행률 불러오기에 실패했습니다.');
       }
     };
     fetchProgress();
@@ -107,7 +101,7 @@ function DocumentInfo({
         onRename?.(localDocInfo.id, titleValue.trim());
         setLocalDocInfo((prev) => ({ ...prev, title: titleValue.trim() }));
       } catch {
-        alert('이름 변경에 실패했습니다');
+        await showAlert('문서 제목 변경에 실패했습니다.');
       }
     }
     setIsEditing(false);
@@ -120,27 +114,26 @@ function DocumentInfo({
       setShowAssignMsg(true);
       setLocalDocInfo((prev) => ({ ...prev, status: 'reviewing' }));
     } catch (err) {
-      console.error('검수 시작 실패:', err);
-      alert('검수 시작에 실패했습니다.');
+      await showAlert('검수 시작에 실패했습니다.');
     } finally {
       setIsAssigning(false);
     }
   };
 
   const handleSubmit = async (status) => {
-    if (
-      !window.confirm(
-        status === 'approved' ? '승인하시겠습니까?' : '반려하시겠습니까?',
-      )
-    )
-      return;
+    const ok = await showConfirm(
+      status === 'approved' ? '승인하시겠습니까?' : '반려하시겠습니까?',
+    );
+    if (!ok) return;
     setIsSubmitting(true);
     try {
       await submitReview(localDocInfo.id, status, comment);
-      alert(status === 'approved' ? '승인되었습니다.' : '반려되었습니다.');
+      await showAlert(
+        status === 'approved' ? '승인되었습니다.' : '반려되었습니다.',
+      );
       onClose();
     } catch {
-      alert('처리에 실패했습니다.');
+      await showAlert('처리에 실패했습니다.');
     } finally {
       setIsSubmitting(false);
     }

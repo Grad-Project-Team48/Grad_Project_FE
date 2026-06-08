@@ -11,6 +11,7 @@ import ToggleIcon from '../assets/btn_toggle.svg';
 import TeamSpaceModal from './TeamSpaceModal';
 import Logo from './logo/Logo';
 import { setOrganization } from '../redux/slices/authSlice';
+import { useDialog } from '../context/DialogContext';
 import {
   getMyOrganizations,
   switchOrganization,
@@ -20,6 +21,7 @@ import {
 const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { showAlert } = useDialog();
   const teamSectionRef = useRef(null);
 
   const activeOrg = useSelector((state) => state.auth.organization);
@@ -32,7 +34,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
       const res = await getMyOrganizations();
       setTeams(res.data || []);
     } catch (err) {
-      console.error('팀 목록 로드 실패:', err);
+      await showAlert('팀 목록 로드에 실패했습니다.');
     }
   };
 
@@ -47,7 +49,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
       await switchOrganization(team.id);
       dispatch(setOrganization(team));
     } catch {
-      alert('팀 전환에 실패했습니다.');
+      await showAlert('팀 전환에 실패했습니다.');
     }
   };
 
@@ -56,7 +58,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
       await createOrganization(name);
       await fetchTeams();
     } catch {
-      alert('팀 생성에 실패했습니다.');
+      await showAlert('팀 생성에 실패했습니다.');
     }
   };
 
@@ -129,8 +131,8 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
           <MenuItem onClick={() => navigate('/trashed')}>
             <span>휴지통</span>
           </MenuItem>
-          <Divider />
         </MenuSection>
+        <Divider />
 
         <BookmarkBtn onClick={() => setIsOpen(!isOpen)}>
           <img src={SidebarIcon} alt="sidebar" />

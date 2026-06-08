@@ -5,6 +5,7 @@ import useOutsideClick from '../../hooks/useOutsideClick';
 import TrashedDocInfo from './components/TrashedDocInfo';
 import DocumentCard from '../../components/documents/DocumentCard';
 import DocumentGrid from '../../components/documents/DocumentGrid';
+import { useDialog } from '../../context/DialogContext';
 import {
   getTrash,
   restoreDocument,
@@ -13,6 +14,8 @@ import {
 
 function Trashed() {
   const navigate = useNavigate();
+  const { showAlert, showConfirm } = useDialog();
+
   const [documents, setDocuments] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDoc, setSelectedDoc] = useState(null);
@@ -24,15 +27,15 @@ function Trashed() {
   const fetchTrashed = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await getTrash();
-      const result = response?.data || response;
-      setDocuments(Array.isArray(result) ? result : []);
-    } catch (error) {
-      console.error('데이터를 불러오는데 실패했습니다.', error);
-      setDocuments([]);
-    } finally {
-      setIsLoading(false);
-    }
+    const response = await getTrash();
+    const result = response?.data?.data ?? response?.data ?? [];
+    setDocuments(Array.isArray(result) ? result : []);
+  } catch {
+    await showAlert('데이터를 불러오는데 실패했습니다.');
+    setDocuments([]);
+  } finally {
+    setIsLoading(false);
+  }
   }, []);
 
   useEffect(() => {
@@ -44,37 +47,30 @@ function Trashed() {
     setIsModalOpen(true);
   };
 
-  const getRemainingDays = (deletedAt) => {
-    if (!deletedAt) return '30일 남음';
-    const deleteDate = new Date(deletedAt);
-    const expireDate = new Date(deleteDate);
-    expireDate.setDate(deleteDate.getDate() + 30);
-    const diffDays = Math.ceil(
-      (expireDate - new Date()) / (1000 * 60 * 60 * 24),
-    );
-    return `${diffDays}일`;
-  };
-
   const handleRestore = async (id) => {
-    if (window.confirm('문서를 복구하시겠습니까?')) {
+    const ok = await showConfirm('문서를 복구하시겠습니까?');
+    if (ok) {
       try {
         await restoreDocument(id);
         setIsModalOpen(false);
         fetchTrashed();
       } catch {
-        alert('복구 중 오류가 발생했습니다.');
+        await showAlert('복구 중 오류가 발생했습니다.');
       }
     }
   };
 
   const handlePermanentDelete = async (id) => {
-    if (window.confirm('문서가 영구적으로 삭제됩니다. 계속하시겠습니까?')) {
+    const ok = await showConfirm(
+      '문서가 영구적으로 삭제됩니다. 계속하시겠습니까?',
+    );
+    if (ok) {
       try {
         await permanentDeleteDocument(id);
         setIsModalOpen(false);
         fetchTrashed();
       } catch {
-        alert('삭제 중 오류가 발생했습니다.');
+        await showAlert('삭제 중 오류가 발생했습니다.');
       }
     }
   };
@@ -83,7 +79,6 @@ function Trashed() {
     <TrashedContainer>
       <SectionHeader>
         <Title>휴지통</Title>
-        <TrashedMsg>삭제된 문서는 30일 이후 영구적으로 삭제됩니다.</TrashedMsg>
       </SectionHeader>
 
       <DocumentGrid>
@@ -97,7 +92,6 @@ function Trashed() {
               key={doc.id}
               doc={doc}
               onClick={() => handleDocClick(doc)}
-              subText={getRemainingDays(doc.deleted_at)}
             />
           ))
         )}
@@ -123,7 +117,7 @@ const TrashedContainer = styled.div`
   justify-content: flex-start;
   padding: 0 2rem 2rem 2rem;
   height: calc(100vh - 13rem);
-  background-color: #fff;
+  background-color: #fafaf8;
   overflow: hidden;
 `;
 
@@ -143,13 +137,6 @@ const Title = styled.h2`
   font-size: 2rem;
   font-weight: 300;
   margin: 0;
-  white-space: nowrap;
-`;
-
-const TrashedMsg = styled.p`
-  color: #94a3b8;
-  font-size: 1.3rem;
-  font-weight: 300;
   white-space: nowrap;
 `;
 

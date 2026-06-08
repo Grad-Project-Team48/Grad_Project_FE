@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import Dropdown from '../../../components/Dropdown';
+import { useDialog } from '../../../context/DialogContext';
 import { getPiiRegions } from '../../../api/documents';
 import { getPiiLabel, getConfidenceColor } from '../../../constants/piiTypes';
 
@@ -20,6 +21,7 @@ function DocSidebar({
   onPageClick,
   activeJobId,
 }) {
+  const { showAlert } = useDialog();
   const [activeTab, setActiveTab] = useState('pages');
   const [isTabOpen, setIsTabOpen] = useState(false);
   const [piiRegions, setPiiRegions] = useState([]);
@@ -34,7 +36,7 @@ function DocSidebar({
         const res = await getPiiRegions(activeJobId);
         setPiiRegions(res.data?.data || res.data || []);
       } catch (err) {
-        console.error('PII 로드 실패:', err);
+        await showAlert('개인정보 영역 로드에 실패했습니다.');
       } finally {
         setLoading(false);
       }

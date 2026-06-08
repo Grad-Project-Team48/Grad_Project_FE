@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import styled from 'styled-components';
 import { Outlet, useNavigate } from 'react-router-dom';
+import styled from 'styled-components';
+import { useDialog } from '../context/DialogContext';
 import useOutsideClick from '../hooks/useOutsideClick';
 import Dropdown from './Dropdown';
 import Notification from './Notification';
@@ -16,6 +17,7 @@ import { getUnreadCount } from '../api/notifications';
 export default function AuthHeader() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { showAlert } = useDialog();
 
   const { user } = useSelector((state) => state.auth);
   const [isUserOpen, setIsUserOpen] = useState(false);
@@ -48,7 +50,7 @@ export default function AuthHeader() {
       dispatch(reduxLogout());
       navigate('/login', { replace: true });
     } catch (error) {
-      console.error('로그아웃 오류:', error);
+      await showAlert('로그아웃에 실패했습니다.');
       dispatch(reduxLogout());
       navigate('/login');
     }

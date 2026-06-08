@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 import styled, { keyframes, css } from 'styled-components';
+import {STATUS_LABEL, STATUS_COLOR} from '../../constants/docStatus'
+
 
 function DocumentCard({ doc, onClick, subText, isLoading }) {
   const nameRef = useRef(null);
@@ -31,7 +33,17 @@ function DocumentCard({ doc, onClick, subText, isLoading }) {
   return (
     <Card onClick={onClick}>
       <Thumbnail>
-        {thumbnailUrl ? <img src={thumbnailUrl} alt={title} /> : <Placeholder />}
+        {thumbnailUrl ? (
+          <img src={thumbnailUrl} alt={title} />
+        ) : (
+          <Placeholder />
+        )}
+
+        {doc.status && (
+          <StatusBadge $color={STATUS_COLOR[doc.status]}>
+            {STATUS_LABEL[doc.status]}
+          </StatusBadge>
+        )}
       </Thumbnail>
       <Info>
         <TitleWrapper>
@@ -88,7 +100,9 @@ const Card = styled.div`
   gap: 1.2rem;
   cursor: pointer;
   min-width: 0;
-  &:hover > div:first-child { transform: translateY(-4px); }
+  &:hover > div:first-child {
+    transform: translateY(-4px);
+  }
 `;
 
 const Thumbnail = styled.div`
@@ -96,7 +110,24 @@ const Thumbnail = styled.div`
   box-shadow: 4px 4px 4px 0 rgba(0, 0, 0, 0.5);
   overflow: hidden;
   transition: transform 0.2s;
-  img { width: 100%; display: block; }
+  position: relative;
+  img {
+    width: 100%;
+    display: block;
+  }
+`;
+
+const StatusBadge = styled.span`
+  position: absolute;
+  bottom: 0.6rem;
+  right: 0.6rem;
+  font-size: 1rem;
+  font-weight: 300;
+  color: ${(p) => p.$color};
+  background: #fafaf8;
+  border: 1px solid ${(p) => p.$color};
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.6rem;
 `;
 
 const Placeholder = styled.div`

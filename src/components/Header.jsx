@@ -1,7 +1,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import Button from './Button';
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Logo from './logo/Logo';
 
 export default function Header() {
@@ -12,17 +12,30 @@ export default function Header() {
         <Link to="/" style={{ textDecoration: 'none' }}>
           <Logo />
         </Link>
-        <LoginButton
-          type="button"
-          width="11rem"
-          backgroundColor="main"
-          borderRadius="0.5rem"
-          fontSize="2rem"
-          color="white"
-          onClick={() => navigate('/login')}
-        >
-          로그인
-        </LoginButton>
+        <BtnGroup>
+          <ActionButton
+            type="button"
+            width="11rem"
+            backgroundColor="main"
+            borderRadius="0.5rem"
+            fontSize="2rem"
+            color="white"
+            onClick={() => navigate('/login')}
+          >
+            로그인
+          </ActionButton>
+          <ActionButton
+            type="button"
+            width="13rem"
+            backgroundColor="main"
+            borderRadius="0.5rem"
+            fontSize="2rem"
+            color="white"
+            onClick={() => navigate('/signup')}
+          >
+            회원가입
+          </ActionButton>
+        </BtnGroup>
       </HeaderContainer>
     </>
   );
@@ -43,8 +56,12 @@ const HeaderContainer = styled.header`
   top: 0;
   z-index: 1000;
 `;
-
-const LoginButton = styled(Button)`
+const BtnGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+`;
+const ActionButton = styled(Button)`
   cursor: pointer;
   display: flex;
   align-items: center;

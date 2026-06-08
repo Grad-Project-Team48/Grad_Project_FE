@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { useDialog } from '../../context/DialogContext';
 import {
   getMyOrganizations,
   getOrgMembers,
@@ -13,6 +14,7 @@ function TeamManage() {
   const { orgId } = useParams();
   const navigate = useNavigate();
   const activeOrg = useSelector((state) => state.auth.organization);
+  const { showAlert, showConfirm } = useDialog();
 
   const [team, setTeam] = useState(null);
   const [members, setMembers] = useState([]);
@@ -31,12 +33,11 @@ function TeamManage() {
           getMyOrganizations(),
           getOrgMembers(orgId),
         ]);
-        console.log('멤버 데이터:', membersRes.data);
         const found = orgsRes.data?.find((o) => String(o.id) === String(orgId));
         setTeam(found ?? null);
         setMembers(membersRes.data ?? []);
       } catch (err) {
-        console.error('팀 정보 로드 실패:', err);
+        await showAlert('팀 정보를 불러오는데 실패했습니다.');
       } finally {
         setIsLoading(false);
       }
@@ -53,20 +54,20 @@ function TeamManage() {
       setInviteMsg('초대 이메일을 발송했습니다.');
       setInviteEmail('');
     } catch {
-      setInviteMsg('초대에 실패했습니다. 이메일을 확인해주세요.');
+      await showAlert('초대에 실패했습니다. 이메일 주소를 다시 확인해주세요.');
     } finally {
       setIsInviting(false);
     }
   };
 
-
   const handleRemove = async (userId, userName) => {
-    if (!window.confirm(`${userName}님을 팀에서 내보내시겠습니까?`)) return;
+    const ok = await showConfirm(`${userName}님을 팀에서 내보내시겠습니까?`);
+    if (!ok) return;
     try {
       await removeMember(orgId, userId);
       setMembers((prev) => prev.filter((m) => m.user_id !== userId)); // id → user_id
     } catch {
-      alert('팀원 강퇴에 실패했습니다.');
+      await showAlert('팀원 내보내기에 실패했습니다.');
     }
   };
 
@@ -99,7 +100,9 @@ function TeamManage() {
                 </RoleBadge>
                 {isAdmin && member.role !== 'admin' && (
                   <RemoveBtn
-                    onClick={() => handleRemove(member.user_id, member.user_name)}
+                    onClick={() =>
+                      handleRemove(member.user_id, member.user_name)
+                    }
                   >
                     내보내기
                   </RemoveBtn>
@@ -246,8 +249,9 @@ const MemberInfo = styled.div`
 const RoleBadge = styled.span`
   font-size: 1.1rem;
   font-weight: 300;
-  padding: 0.3rem 0.8rem;
-  border-radius: 10rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.5rem;
+  box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.2);
   background: ${(props) =>
     props.$role === 'admin'
       ? 'rgba(26, 97, 196, 0.1)'
@@ -257,7 +261,7 @@ const RoleBadge = styled.span`
 
 const RemoveBtn = styled.button`
   background: none;
-  border: 1px solid #ef4444;
+  border: 1px solid #ff0000;
   color: #ef4444;
   border-radius: 0.5rem;
   padding: 0.4rem 1rem;
@@ -287,6 +291,8 @@ const InviteInput = styled.input`
   border-radius: 0.5rem;
   outline: none;
   color: #0f172a;
+  box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.2);
+
   &:focus {
     border-color: #1a61c4;
   }
@@ -306,6 +312,8 @@ const InviteBtn = styled.button`
   font-family: 'GMarket Sans';
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.2);
+
   transition: background 0.2s;
   &:hover:not(:disabled) {
     background: #1450a3;

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import styled from 'styled-components';
 import { getConfidenceColor } from '../../../constants/piiTypes';
+import { useDialog } from '../../../context/DialogContext';
 
 const getImageUrl = (imageKey) =>
   imageKey ? `http://localhost:9000/documents/${imageKey}` : '';
@@ -18,6 +19,7 @@ function ReviewCanvas({
   isLocked,
   lockedBy,
 }) {
+  const { showAlert } = useDialog();
   const canvasRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState(null);

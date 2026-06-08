@@ -3,6 +3,8 @@ import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import Logo from '../../components/logo/Logo';
 import LogoImg from '../../assets/Logo_plain_1.svg';
+import ServiceSection from './components/ServiceSection';
+import DashboardSection from './components/DashboardSection';
 
 function Landing() {
   const navigate = useNavigate();
@@ -12,7 +14,7 @@ function Landing() {
       <MainSection>
         {/* 중앙 콘텐츠 */}
         <Center>
-          <Subtitle>개인정보 마스킹 서비스</Subtitle>
+          <Subtitle>AI 개인정보 마스킹 서비스</Subtitle>
           <h1>
             민감한 개인정보,
             <br />손 쉽게 보호하기
@@ -28,6 +30,8 @@ function Landing() {
           <ScrollArrow />
         </ScrollCue>
       </MainSection>
+      <ServiceSection />
+      <DashboardSection />
     </LandingContainer>
   );
 }
@@ -45,13 +49,24 @@ const LandingContainer = styled.div`
 
 const MainSection = styled.section`
   width: 100%;
-  height: 100vh;
+  height: 85vh;
   background-color: #0f172a;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 12rem;
+    background: linear-gradient(to bottom, transparent, #0d1f3c);
+    pointer-events: none;
+  }
 `;
 
 const Center = styled.div`
@@ -78,11 +93,8 @@ const Subtitle = styled.p`
   text-transform: uppercase;
 `;
 
-/* 로고를 흰색으로 반전 */
-const LogoWrap = styled.div`
-`;
+const LogoWrap = styled.div``;
 
-/* 스크롤 유도 — 하단 고정 */
 const ScrollCue = styled.div`
   position: absolute;
   bottom: 3.2rem;
@@ -112,10 +124,10 @@ const ScrollArrow = styled.div`
   @keyframes bob {
     0%,
     100% {
-      transform: rotate(45deg) translateY(0);
+      transform: rotate(45deg);
     }
     50% {
-      transform: rotate(45deg) translateY(6px);
+      transform: rotate(45deg) translateX(4px) translateY(4px);
     }
   }
 `;

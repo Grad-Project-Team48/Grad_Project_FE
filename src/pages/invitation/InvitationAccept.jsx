@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
+import Button from '../../components/Button';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { getInvitation, acceptInvitation } from '../../api/organization';
+import { useDialog } from '../../context/DialogContext';
 
 function InvitationAccept() {
   const { token } = useParams();
   const navigate = useNavigate();
   const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
+  const { showAlert } = useDialog();
 
   const [invitation, setInvitation] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAccepting, setIsAccepting] = useState(false);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -24,7 +26,8 @@ function InvitationAccept() {
         const res = await getInvitation(token);
         setInvitation(res.data);
       } catch {
-        setError('유효하지 않거나 만료된 초대 링크입니다.');
+        await showAlert('유효하지 않거나 만료된 초대 링크입니다.');
+        navigate('/');
       } finally {
         setIsLoading(false);
       }
@@ -36,10 +39,12 @@ function InvitationAccept() {
     setIsAccepting(true);
     try {
       await acceptInvitation(token);
-      alert(`${invitation?.organization_name ?? '팀'}에 합류했습니다!`);
+      await showAlert(
+        `${invitation?.organization_name ?? '팀'}에 합류했습니다.`,
+      );
       navigate('/dashboard');
     } catch {
-      setError('초대 수락에 실패했습니다. 다시 시도해주세요.');
+      await showAlert('팀 합류에 실패했습니다. 다시 시도해주세요.');
     } finally {
       setIsAccepting(false);
     }
@@ -50,31 +55,32 @@ function InvitationAccept() {
   return (
     <Container>
       <Card>
-        {error ? (
-          <>
-            <ErrorIcon>⚠️</ErrorIcon>
-            <Title>초대 링크 오류</Title>
-            <Desc>{error}</Desc>
-            <ActionBtn onClick={() => navigate('/')}>홈으로 가기</ActionBtn>
-          </>
-        ) : (
-          <>
-            <Title>팀 초대</Title>
-            <Desc>
-              <strong>{invitation?.organization_name ?? '팀'}</strong>에
-              초대받았습니다. 수락하시겠습니까?
-            </Desc>
-            {invitation?.invited_by && (
-              <InvitedBy>초대한 사람: {invitation.invited_by}</InvitedBy>
-            )}
-            <BtnGroup>
-              <CancelBtn onClick={() => navigate('/')}>거절</CancelBtn>
-              <ActionBtn onClick={handleAccept} disabled={isAccepting}>
-                {isAccepting ? '수락 중...' : '초대 수락'}
-              </ActionBtn>
-            </BtnGroup>
-          </>
-        )}
+        <Title>팀 초대</Title>
+        <Desc>
+          <strong>{invitation?.organization_name ?? '팀'}</strong>에
+          초대되었습니다. 수락하시겠습니까?
+        </Desc>
+        <BtnGroup>
+          <ActionBtn
+            onClick={handleAccept}
+            disabled={isAccepting}
+            borderRadius="0.5rem"
+            padding="1.2rem 2.5rem"
+            fontSize="1.4rem"
+          >
+            {isAccepting ? '수락 중...' : '초대 수락'}
+          </ActionBtn>
+          <CancelBtn
+            onClick={() => navigate('/')}
+            borderRadius="0.5rem"
+            padding="1.2rem 2.5rem"
+            fontSize="1.4rem"
+            backgroundColor="sub"
+            fontColor="#0F172A"
+          >
+            거절
+          </CancelBtn>
+        </BtnGroup>
       </Card>
     </Container>
   );
@@ -85,7 +91,7 @@ export default InvitationAccept;
 const Container = styled.div`
   width: 100vw;
   height: 100vh;
-  background: #f1f5f9;
+  background: #0f172ab2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -94,16 +100,13 @@ const Container = styled.div`
 const Card = styled.div`
   background: #fafaf8;
   padding: 4rem;
-  box-shadow: 2px 2px 4px 0 rgba(0, 0, 0, 0.5);
   width: 44rem;
+  border-radius: 0.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1.5rem;
-`;
-
-const ErrorIcon = styled.div`
-  font-size: 4rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 `;
 
 const Title = styled.h2`
@@ -125,28 +128,13 @@ const Desc = styled.p`
   }
 `;
 
-const InvitedBy = styled.p`
-  font-size: 1.3rem;
-  font-weight: 300;
-  color: #94a3b8;
-  margin: 0;
-`;
-
 const BtnGroup = styled.div`
   display: flex;
   gap: 1rem;
   margin-top: 1rem;
 `;
 
-const ActionBtn = styled.button`
-  padding: 1rem 2.5rem;
-  background: #1a61c4;
-  color: white;
-  border: none;
-  border-radius: 0.5rem;
-  font-size: 1.4rem;
-  font-weight: 300;
-  font-family: 'GMarket Sans';
+const ActionBtn = styled(Button)`
   cursor: pointer;
   transition: background 0.2s;
   &:hover:not(:disabled) {
@@ -159,13 +147,7 @@ const ActionBtn = styled.button`
   }
 `;
 
-const CancelBtn = styled.button`
-  padding: 1rem 2.5rem;
-  background: none;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.5rem;
-  font-size: 1.4rem;
-  font-weight: 300;
+const CancelBtn = styled(Button)`
   font-family: 'GMarket Sans';
   color: #64748b;
   cursor: pointer;

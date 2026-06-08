@@ -3,9 +3,11 @@ import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import UploadIcon from '../../assets/icon_plus.svg';
 import { uploadDocument } from '../../api/documents';
+import { useDialog } from '../../context/DialogContext';
 
 function NewDocument() {
   const navigate = useNavigate();
+  const {showAlert} = useDialog();
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -62,13 +64,11 @@ function NewDocument() {
       const response = await uploadDocument(formData);
 
       if (response) {
-        // 업로드 성공 시 알림 후 대시보드 페이지로 이동
-        alert('문서 업로드가 완료되었습니다.');
+        await showAlert('문서 업로드가 완료되었습니다.');
         navigate('/dashboard');
       }
     } catch (error) {
-      console.error('업로드 실패:', error);
-      alert('업로드 중 오류가 발생했습니다. 다시 시도해주세요.');
+      await showAlert('업로드 중 오류가 발생했습니다. 다시 시도해주세요.');
     } finally {
       setIsUploading(false);
     }

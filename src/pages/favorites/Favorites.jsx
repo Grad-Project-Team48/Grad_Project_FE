@@ -7,7 +7,6 @@ import DocumentGrid from '../../components/documents/DocumentGrid';
 import { useDocActions } from '../../hooks/useDocActions';
 import { getFavoriteDocuments } from '../../api/documents';
 
-
 function Favorites() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);

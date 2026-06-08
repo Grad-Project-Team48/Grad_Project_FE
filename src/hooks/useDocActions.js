@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDialog } from '../context/DialogContext';
 import {
   deleteDocument,
   updateDocument,
@@ -8,6 +9,7 @@ import {
 } from '../api/documents';
 
 export function useDocActions(initialDocs = []) {
+  const {showAlert, showConfirm} = useDialog();
   const [documents, setDocuments] = useState(initialDocs);
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -31,13 +33,14 @@ export function useDocActions(initialDocs = []) {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('문서를 휴지통으로 이동하시겠습니까?')) return;
+    const ok = await showConfirm('문서를 휴지통으로 이동하시겠습니까?');
+    if (!ok) return;
     try {
       await deleteDocument(selectedDoc.id);
       setDocuments((prev) => prev.filter((d) => d.id !== selectedDoc.id));
       setIsModalOpen(false);
     } catch {
-      alert('문서 삭제에 실패했습니다.');
+      await showAlert('문서 삭제에 실패했습니다.');
     }
   };
 
@@ -52,7 +55,7 @@ export function useDocActions(initialDocs = []) {
         ),
       );
     } catch {
-      alert('즐겨찾기 변경에 실패했습니다.');
+      await showAlert('즐겨찾기 변경에 실패했습니다.');
     }
   };
 
@@ -80,7 +83,7 @@ export function useDocActions(initialDocs = []) {
         window.open(res.data.url || res.data.download_url, '_blank');
       }
     } catch {
-      alert('문서 내보내기에 실패했습니다.');
+      await showAlert('문서 내보내기에 실패했습니다.');
     } finally {
       setIsDownloading(false);
     }

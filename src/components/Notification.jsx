@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import IconBin from '../assets/icon_trash.svg';
+import { useDialog } from '../context/DialogContext';
 import {
   getNotifications,
   readNotification,
@@ -10,38 +11,44 @@ import {
 } from '../api/notifications';
 
 const NOTICE_TYPES = {
-  detection_done: (doc) => `"${doc}" 문서 탐지가 완료됐습니다. 확인하시겠습니까?`,
-  review_assigned: (doc) => `"${doc}" 문서 검수가 시작됐습니다. 확인하시겠습니까?`,
-  review_approved: (doc) => `"${doc}" 문서 검수가 완료됐습니다. 확인하시겠습니까?`,
+  detection_done: (doc) =>
+    `"${doc}" 문서 탐지가 완료됐습니다. 확인하시겠습니까?`,
+  review_assigned: (doc) =>
+    `"${doc}" 문서 검수가 시작됐습니다. 확인하시겠습니까?`,
+  review_approved: (doc) =>
+    `"${doc}" 문서 검수가 완료됐습니다. 확인하시겠습니까?`,
   review_rejected: (doc) => `"${doc}" 문서가 반려되었습니다. 확인하시겠습니까?`,
 };
 
 function Notification({ onClose }) {
+  const { showAlert, showConfirm } = useDialog();
   const [notices, setNotices] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchNotif = async () => {
-  try {
-    const res = await getNotifications();
-    const list = res.data?.results ?? res.data?.data ?? res.data ?? [];
-    setNotices(list);
-  } catch (err) {
-    console.error('알림 로드 실패:', err);
-  } finally {
-    setIsLoading(false);
-  }
-};
+    try {
+      const res = await getNotifications();
+      const list = res.data?.results ?? res.data?.data ?? res.data ?? [];
+      setNotices(list);
+    } catch (err) {
+      await showAlert('알림창 로드에 실패했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  useEffect(() => { fetchNotif(); }, []);
+  useEffect(() => {
+    fetchNotif();
+  }, []);
 
   const handleConfirm = async (notice) => {
     try {
       await readNotification(notice.id);
       setNotices((prev) =>
-        prev.map((n) => n.id === notice.id ? { ...n, is_read: true } : n)
+        prev.map((n) => (n.id === notice.id ? { ...n, is_read: true } : n)),
       );
     } catch (err) {
-      console.error('읽음 처리 실패:', err);
+      await showAlert('알림 읽음 처리에 실패했습니다.');
     }
   };
 
@@ -50,7 +57,7 @@ function Notification({ onClose }) {
       await deleteNotification(id);
       setNotices((prev) => prev.filter((n) => n.id !== id));
     } catch (err) {
-      console.error('알림 삭제 실패:', err);
+      await showAlert('알림 삭제에 실패했습니다');
     }
   };
 
@@ -59,16 +66,18 @@ function Notification({ onClose }) {
       await readAllNotifications();
       setNotices((prev) => prev.map((n) => ({ ...n, is_read: true })));
     } catch (err) {
-      console.error('전체 읽음 실패:', err);
+      await showAlert('전체 읽음 처리에 실패했습니다.');
     }
   };
 
   const handleDeleteAll = async () => {
+    const ok = await showConfirm('모든 알림을 삭제하시겠습니까?');
+    if (!ok) return;
     try {
       await deleteAllNotifications();
       setNotices([]);
     } catch (err) {
-      console.error('전체 삭제 실패:', err);
+      await showAlert('전체 삭제 처리에 실패했습니다.');
     }
   };
 
@@ -105,8 +114,12 @@ function Notification({ onClose }) {
               <Actions>
                 {!notice.is_read && (
                   <>
-                    <ActionBtn $primary onClick={() => handleConfirm(notice)}>확인</ActionBtn>
-                    <ActionBtn onClick={() => handleDelete(notice.id)}>취소</ActionBtn>
+                    <ActionBtn $primary onClick={() => handleConfirm(notice)}>
+                      확인
+                    </ActionBtn>
+                    <ActionBtn onClick={() => handleDelete(notice.id)}>
+                      취소
+                    </ActionBtn>
                   </>
                 )}
               </Actions>
@@ -155,7 +168,9 @@ const HeaderBtn = styled.button`
   background: rgba(117, 132, 156, 0.3);
   color: #0f172a;
   transition: all 0.2s;
-  &:hover { background: rgba(117, 132, 156, 0.5); }
+  &:hover {
+    background: rgba(117, 132, 156, 0.5);
+  }
 `;
 
 const Divider = styled.div`
@@ -167,8 +182,13 @@ const Divider = styled.div`
 const NoticeList = styled.div`
   max-height: 40rem;
   overflow-y: auto;
-  &::-webkit-scrollbar { width: 0.4rem; }
-  &::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 1rem; }
+  &::-webkit-scrollbar {
+    width: 0.4rem;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 1rem;
+  }
 `;
 
 const NoticeItem = styled.div`
@@ -177,9 +197,11 @@ const NoticeItem = styled.div`
   align-items: center;
   gap: 1rem;
   padding: 1.5rem 1.6rem;
-  opacity: ${(props) => props.$read ? 0.5 : 1};
+  opacity: ${(props) => (props.$read ? 0.5 : 1)};
   transition: background 0.2s;
-  &:hover { background: rgba(117, 132, 156, 0.05); }
+  &:hover {
+    background: rgba(117, 132, 156, 0.05);
+  }
 `;
 
 const DeleteBtn = styled.button`
@@ -193,8 +215,13 @@ const DeleteBtn = styled.button`
   padding: 0.4rem;
   border-radius: 0.3rem;
   transition: all 0.2s;
-  img { width: 1.6rem; opacity: 0.5; }
-  &:hover img { opacity: 1; }
+  img {
+    width: 1.6rem;
+    opacity: 0.5;
+  }
+  &:hover img {
+    opacity: 1;
+  }
 `;
 
 const NoticeBody = styled.div`
@@ -233,16 +260,21 @@ const ActionBtn = styled.button`
   font-family: 'GMarket Sans';
   font-weight: 300;
   cursor: pointer;
-  background: ${(props) => props.$primary ? 'rgba(117, 132, 156, 0.4)' : 'rgba(117, 132, 156, 0.2)'};
+  background: ${(props) =>
+    props.$primary ? 'rgba(117, 132, 156, 0.4)' : 'rgba(117, 132, 156, 0.2)'};
   color: #0f172a;
   transition: all 0.2s;
-  &:hover { filter: brightness(0.9); }
+  &:hover {
+    filter: brightness(0.9);
+  }
 `;
 
 const ItemDivider = styled.div`
   position: absolute;
-  bottom: 0; left: 0;
-  width: 100%; height: 1px;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
   background: rgba(117, 132, 156, 0.15);
 `;
 

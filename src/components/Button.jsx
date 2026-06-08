@@ -12,6 +12,7 @@ export default function Button({
   border = 'none',
   fontFamily = 'Gmarket Sans',
   $fontWeight = '300',
+  fontColor,
   marginTop,
   onClick,
   children,
@@ -22,9 +23,9 @@ export default function Button({
     <StyledButton
       $fontSize={fontSize}
       $padding={padding}
-      $color={color}
+      $color={color ?? fontColor}
       $backgroundColor={backgroundColor}
-      $fontColor={color}
+      $fontColor={fontColor}
       $borderRadius={borderRadius}
       $border={border}
       type={type || 'button'}
@@ -92,13 +93,14 @@ const StyledButton = styled.button`
   }};
 
   color: ${(props) => {
-    switch (props.$color) {
+    const c = props.$fontColor ?? props.$color;
+    switch (c) {
       case 'white':
-        return '#ffffff';
+        return '#fafaf8';
       case 'black':
         return '#0F172A';
       default:
-        return props.$color;
+        return c;
     }
   }};
 

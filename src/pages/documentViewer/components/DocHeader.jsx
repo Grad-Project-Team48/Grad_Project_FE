@@ -5,7 +5,6 @@ import useOutsideClick from '../../../hooks/useOutsideClick';
 import Dropdown from '../../../components/Dropdown';
 import ExportModal from '../../../components/ExportModal';
 import IconToggle from '../../../assets/btn_toggle_fff.svg';
-// import IconHistory from '../../../assets/icon_time.svg';
 import BtnPrev from '../../../assets/btn_prev.svg';
 
 const AVATAR_COLORS = ['#1a61c4', '#8b5cf6', '#22c55e', '#f59e0b', '#ef4444'];

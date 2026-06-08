@@ -10,6 +10,7 @@ import DocumentGrid from '../../components/documents/DocumentGrid';
 import { useDocActions } from '../../hooks/useDocActions';
 import ToggleIcon from '../../assets/btn_toggle.svg';
 import PlusIcon from '../../assets/icon_plus.svg';
+import { useDialog } from '../../context/DialogContext';
 import {
   getDashboardStats,
   getDocuments,
@@ -31,6 +32,7 @@ const AVATAR_COLORS = ['#1a61c4', '#8b5cf6', '#22c55e', '#f59e0b', '#ef4444'];
 
 function Dashboard() {
   const navigate = useNavigate();
+  const { showAlert } = useDialog();
   const activeOrg = useSelector((state) => state.auth.organization);
 
   const [stats, setStats] = useState(null);
@@ -67,7 +69,7 @@ function Dashboard() {
       const res = await getDashboardStats();
       setStats(res.data?.data || res.data);
     } catch (err) {
-      console.error('통계 불러오기 실패:', err);
+      await showAlert('통계 수치를 불러오는데 실패했습니다.');
     } finally {
       setIsStatsLoading(false);
     }
@@ -87,7 +89,7 @@ function Dashboard() {
           : (res.data?.data ?? []);
       setDocuments(list);
     } catch (err) {
-      console.error('문서 목록 불러오기 실패:', err);
+      await showAlert('문서 목록을 불러오는데 실패했습니다.');
     } finally {
       setIsDocsLoading(false);
     }
@@ -106,7 +108,7 @@ function Dashboard() {
         const res = await getOrgMembers(activeOrg.id);
         setMembers(res.data ?? []);
       } catch (err) {
-        console.error('팀원 불러오기 실패:', err);
+        await showAlert('팀원 불러오기에 실패했습니다.');
       }
     };
     fetchMembers();
@@ -327,7 +329,7 @@ const DashboardContainer = styled.div`
   align-items: center;
   padding: 0 2rem 2rem 2rem;
   height: calc(100vh - 13rem);
-  background-color: #fff;
+  background-color: #fafaf8;
   overflow: hidden;
 `;
 

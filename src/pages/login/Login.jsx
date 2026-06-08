@@ -9,6 +9,7 @@ import Button from '../../components/Button';
 import Logo from '../../components/logo/Logo';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { useDialog } from '../../context/DialogContext';
 import { login as apiLogin } from '../../api/auth';
 import { login as reduxLogin } from '../../redux/slices/authSlice';
 
@@ -25,6 +26,7 @@ function Login() {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { showAlert } = useDialog();
 
   // 정규표현식
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -85,8 +87,7 @@ function Login() {
       const redirect = searchParams.get('redirect');
       navigate(redirect || '/dashboard', { replace: true });
     } catch (error) {
-      console.error('로그인 실패:', error);
-      alert('로그인에 실패했습니다. 아이디와 비밀번호를 확인해주세요.');
+      await showAlert('로그인에 실패했습니다. 아이디와 비밀번호를 확인해주세요.');
     }
   };
 
@@ -210,7 +211,7 @@ const Form = styled.form`
 const InputGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.8rem; 
+  gap: 0.8rem;
 `;
 const InputWrapper = styled.div`
   display: flex;

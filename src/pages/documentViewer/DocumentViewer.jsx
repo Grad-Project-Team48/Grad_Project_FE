@@ -13,6 +13,7 @@ import { useDocShortcuts } from '../../hooks/useDocShortcuts';
 import { useDocPanning } from '../../hooks/useDocPanning';
 import { useDocZoom } from '../../hooks/useDocZoom';
 import { useCollaboration } from '../../hooks/useCollaboration';
+import { useDialog } from '../../context/DialogContext';
 import {
   getDocument,
   updateDocument,
@@ -27,6 +28,7 @@ import {
 function DocumentViewer() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { showAlert, showConfirm } = useDialog();
   const viewerRef = useRef(null);
   const user = useSelector((state) => state.auth.user);
 
@@ -42,7 +44,7 @@ function DocumentViewer() {
   const [activeTool, setActiveTool] = useState('select');
   const [maskingType, setMaskingType] = useState('black');
 
-  const { scale, zoomIn, zoomOut } = useDocZoom(viewerRef);
+  const { scale, setScale, zoomIn, zoomOut } = useDocZoom(viewerRef);
 
   useEffect(() => {
     const initViewer = async () => {
@@ -54,8 +56,8 @@ function DocumentViewer() {
         ]);
         if (docRes.data) setDocData(docRes.data);
         if (jobsRes.data?.length > 0) setActiveJobId(jobsRes.data[0].id);
-      } catch (err) {
-        console.error('초기 로딩 실패:', err);
+      } catch {
+        await showAlert('문서 로딩에 실패했습니다.');
       } finally {
         setLoading(false);
       }
@@ -64,25 +66,38 @@ function DocumentViewer() {
   }, [id]);
 
   useEffect(() => {
+    if (!docData || !viewerRef.current) return;
+    const page = docData.pages?.[0];
+    if (!page) return;
+    const viewer = viewerRef.current;
+    const padding = 80; // 상하좌우 여백
+    const fitW = (viewer.clientWidth - padding) / page.width;
+    const fitH = (viewer.clientHeight - padding) / page.height;
+    const fit = Math.min(fitW, fitH);
+    setScale(+fit.toFixed(2));
+  }, [docData]);
+
+  useEffect(() => {
     const fetchRegions = async () => {
       if (!activeJobId) return;
       try {
         const res = await getPiiRegions(activeJobId, currentPage);
         setPiiRegions(res.data?.data || res.data || []);
-      } catch (err) {
-        console.error('PII 로드 실패:', err);
+      } catch {
+        await showAlert('개인정보 영역 로드에 실패했습니다.');
       }
     };
     fetchRegions();
   }, [activeJobId, currentPage]);
 
   const handleDeleteRegion = async (regionId) => {
-    if (!window.confirm('이 탐지 영역을 삭제하시겠습니까?')) return;
+    const ok = await showConfirm('탐지 영역을 삭제하시겠습니까?');
+    if (!ok) return;
     try {
       await deletePiiRegion(activeJobId, regionId);
       setPiiRegions((prev) => prev.filter((r) => r.id !== regionId));
     } catch {
-      alert('영역 삭제에 실패했습니다.');
+      await showAlert('영역 삭제에 실패했습니다.');
     }
   };
 
@@ -91,19 +106,20 @@ function DocumentViewer() {
       const newStatus = !docData.is_favorite;
       await updateDocument(id, { is_favorite: newStatus });
       setDocData((prev) => ({ ...prev, is_favorite: newStatus }));
-    } catch (err) {
-      console.error('즐겨찾기 수정 실패:', err);
+    } catch {
+      await showAlert('즐겨찾기 설정에 실패했습니다.');
     }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('문서를 휴지통으로 이동하시겠습니까?')) return;
+    const ok = await showConfirm('문서를 휴지통으로 이동하시겠습니까?');
+    if (!ok) return;
     try {
       await deleteDocument(id);
-      alert('휴지통으로 이동되었습니다.');
+      await showAlert('휴지통으로 이동되었습니다.');
       navigate('/dashboard');
-    } catch (err) {
-      console.error('삭제 실패:', err);
+    } catch {
+      await showAlert('문서를 휴지통으로 옮길 수 없습니다.');
     }
   };
 
@@ -111,9 +127,8 @@ function DocumentViewer() {
     try {
       const res = await addPiiRegion(activeJobId, regionData);
       setPiiRegions((prev) => [...prev, res.data.data || res.data]);
-    } catch (err) {
-      console.error('영역 추가 실패:', err);
-      alert('영역 추가에 실패했습니다.');
+    } catch {
+      await showAlert('영역 추가에 실패했습니다.');
     }
   };
 
@@ -127,17 +142,18 @@ function DocumentViewer() {
       return;
     }
     if (docData?.status === 'detected') {
-      if (!window.confirm('검수를 시작하시겠습니까?')) return;
+      const ok = await showConfirm('검수를 시작하시겠습니까?');
+      if (!ok) return;
       try {
         await assignReviewer(id, user.id);
         setDocData((prev) => ({ ...prev, status: 'reviewing' }));
         setIsReviewMode(true);
       } catch {
-        alert('검수 시작에 실패했습니다.');
+        await showAlert('검수 시작에 실패했습니다.');
       }
       return;
     }
-    alert('검수를 시작할 수 없는 상태입니다.');
+    await showAlert('검수를 시작할 수 없는 상태입니다.');
   };
 
   const totalPages = docData?.page_count || 0;
@@ -312,12 +328,11 @@ const LoadingScreen = styled.div`
   justify-content: center;
   font-size: 2rem;
 `;
+
 const ViewerContent = styled.main`
   flex: 1;
-  background-color: #fafaf8;
   display: flex;
   flex-direction: row;
-  /* justify-content: center; */
   align-items: center;
   position: relative;
   overflow: hidden;
@@ -328,18 +343,27 @@ const ViewerContent = styled.main`
 const WorkSpace = styled.div`
   background-color: rgba(47, 61, 85, 0.6);
   box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-  border-radius: 0rem;
   width: 100%;
   height: 100%;
+  overflow: auto;
   display: flex;
   justify-content: center;
-  align-items: center;
-  overflow: auto;
+  align-items: flex-start;
+  /* align-items: center;   */
   cursor: ${(props) => (props.$isPanning ? 'grab' : 'default')};
   user-select: ${(props) => (props.$isPanning ? 'none' : 'auto')};
   &:active {
     cursor: ${(props) => (props.$isPanning ? 'grabbing' : 'default')};
   }
+  /* &::-webkit-scrollbar { width: 0; height: 0; } */
+`;
+
+const DocumentWrapper = styled.div`
+  transform: scale(${(props) => props.$scale});
+  transform-origin: top center; /* center center → top center */
+  transition: transform 0.1s ease-out;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  margin: 2rem auto;
 `;
 
 const PageNavButtons = styled.div`
@@ -373,11 +397,4 @@ const PageNavBtn = styled.button`
     opacity: 0.3;
     cursor: not-allowed;
   }
-`;
-
-const DocumentWrapper = styled.div`
-  transform: scale(${(props) => props.$scale});
-  transform-origin: 0 0;
-  transition: transform 0.1s ease-out;
-  margin: 4rem;
 `;

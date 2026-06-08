@@ -33,6 +33,7 @@ const LayoutContainer = styled.div`
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
+  background-color: #fafaf8;
 `;
 
 const BodyWrapper = styled.div`

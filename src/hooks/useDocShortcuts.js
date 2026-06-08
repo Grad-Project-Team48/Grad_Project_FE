@@ -10,7 +10,6 @@ export const useDocShortcuts = ({
 }) => {
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // 확대, 축소 키
       if (e.ctrlKey || e.metaKey) {
         if (e.key === '=' || e.key === '+') {
           e.preventDefault();
@@ -21,28 +20,26 @@ export const useDocShortcuts = ({
           onZoomOut();
         }
       }
-
-      // 페이지 이동
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') onNextPage();
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') onPrevPage();
-
-      // 드래그 활성화
       if (e.code === 'Space' && !e.repeat) {
         if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
           e.preventDefault();
+          e.stopPropagation();
           onSpaceDown();
         }
       }
     };
     const handleKeyUp = (e) => {
       if (e.code === 'Space') {
+        e.preventDefault();
         onSpaceUp();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-
+    // passive: false 명시
+    window.addEventListener('keydown', handleKeyDown, { passive: false });
+    window.addEventListener('keyup', handleKeyUp, { passive: false });
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);

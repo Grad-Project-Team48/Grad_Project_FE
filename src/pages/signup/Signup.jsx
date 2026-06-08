@@ -5,6 +5,7 @@ import ToggleBtn from '../../assets/btn_toggle.svg';
 import Button from '../../components/Button';
 import Logo from '../../components/logo/Logo';
 import { Link, useNavigate } from 'react-router-dom';
+import { useDialog } from '../../context/DialogContext';
 import {
   checkEmail,
   sendVerificationCode,
@@ -14,6 +15,7 @@ import {
 
 function SignUp() {
   const navigate = useNavigate();
+  const { showAlert } = useDialog();
   // 상태 관리
   const [idValue, setIdValue] = useState('');
   const [domain, setDomain] = useState('');
@@ -90,7 +92,6 @@ function SignUp() {
     setIdError('');
     setIsEmailAvailable(false);
   };
-
 
   const handleNameChange = (e) => {
     setNameValue(e.target.value);
@@ -171,7 +172,7 @@ function SignUp() {
       setStartTime(Date.now());
       setTimeLeft(300);
       setAuthError('');
-      alert('인증 코드가 발송되었습니다.');
+      await showAlert('인증 코드가 발송되었습니다.');
     } catch (err) {
       setAuthError('코드 발송에 실패했습니다. 이메일을 확인해주세요.');
     }
@@ -189,7 +190,7 @@ function SignUp() {
       setIsAuthVerified(true);
       setIsTimerActive(false);
       setAuthError('');
-      alert('이메일 인증이 완료되었습니다.');
+      await showAlert('이메일 인증이 완료되었습니다.');
     } catch (err) {
       setAuthError('인증번호가 일치하지 않거나 만료되었습니다.');
     }
@@ -244,10 +245,10 @@ function SignUp() {
       const fullEmail = `${idValue}@${domain}`;
       await register(fullEmail, nameValue, pwValue, pwConfirmValue);
 
-      alert('회원가입을 축하합니다! 로그인 페이지로 이동합니다.');
+      await showAlert('회원가입을 축하합니다! 로그인 페이지로 이동합니다.');
       navigate('/login');
     } catch (err) {
-      alert(
+      await showAlert(
         err.response?.data?.message ||
           '회원가입에 실패했습니다. 다시 시도해주세요.',
       );
@@ -509,7 +510,7 @@ const InputWrapper = styled.div`
   border: 1px solid ${(props) => (props.$isError ? '#ff0000' : '#2f3d55')};
   border-radius: 0.5rem;
   padding: 0 15px;
-  background-color: #FAFAF8;
+  background-color: #fafaf8;
   box-sizing: border-box;
   box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.1);
   position: relative;
@@ -551,7 +552,7 @@ const SelectWrapper = styled.div`
   height: 45px;
   border: 1px solid #2f3d55;
   border-radius: 0.5rem;
-  background-color: #FAFAF8;
+  background-color: #fafaf8;
   position: relative;
   overflow: hidden;
 
