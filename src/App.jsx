@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { useEffect } from 'react';
 import GlobalStyle from './styles/GlobalStyles';
+import ScrollToTop from './components/layout/ScrollToTop';
 import Login from './pages/login/Login';
 import Signup from './pages/signup/Signup';
 import Landing from './pages/mainPage/Landing';
@@ -17,6 +18,7 @@ import TeamManage from './pages/teamManage/TeamManage';
 import InvitationAccept from './pages/invitation/InvitationAccept';
 import { setOrganization } from './redux/slices/authSlice';
 import { getMyOrganizations } from './api/organization';
+import { useDialog } from './context/DialogContext';
 
 const ProtectedRoute = ({ isLoggedIn, children }) => {
   if (!isLoggedIn) return <Navigate to="/" replace />;
@@ -27,6 +29,7 @@ function AppContent() {
   const auth = useSelector((state) => state.auth);
   const isLoggedIn = auth ? auth.isLoggedIn : false;
   const dispatch = useDispatch();
+  const {showAlert} = useDialog();
 
   useEffect(() => {
     if (!isLoggedIn) return;
@@ -36,7 +39,7 @@ function AppContent() {
         const active = res.data?.find((o) => o.is_active);
         if (active) dispatch(setOrganization(active));
       } catch (err) {
-        console.error('조직 로드 실패:', err);
+        await showAlert('팀을 불러오는데 실패했습니다.');
       }
     };
     fetchOrg();
@@ -44,6 +47,8 @@ function AppContent() {
 
   return (
     <BrowserRouter>
+      {/* 새로고침/화면으로 다시 돌아올 때 최상단으로 이동 */}
+      <ScrollToTop />
       <GlobalStyle />
       <Routes>
         <Route

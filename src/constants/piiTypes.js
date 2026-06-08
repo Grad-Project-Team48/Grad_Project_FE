@@ -13,8 +13,8 @@ export const PII_TYPE_LABEL = {
 };
 
 export const CONFIDENCE_COLORS = {
-  high: '#22c55e',
-  medium: '#f59e0b',
+  high: '#00B400',
+  medium: '#ffa303',
 };
 
 export const getConfidenceColor = (grade) =>

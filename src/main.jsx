@@ -5,13 +5,16 @@ import { PersistGate } from 'redux-persist/integration/react';
 import store, { persistor } from './redux/store/store.js';
 import App from './App.jsx';
 import GlobalStyle from './styles/GlobalStyles.js';
+import { DialogProvider } from './context/DialogContext.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
       <PersistGate loading={null} persistor={persistor}>
         <GlobalStyle />
-        <App />
+        <DialogProvider>
+          <App />
+        </DialogProvider>
       </PersistGate>
     </Provider>
   </StrictMode>,
