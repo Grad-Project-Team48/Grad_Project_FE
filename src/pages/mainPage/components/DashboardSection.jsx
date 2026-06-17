@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { STATUS_LABEL, STATUS_COLOR } from '../../../constants/docStatus';
+import CloseBtnIcon from '../../../assets/icon_close.svg';
+import BookmarkIcon from '../../../assets/icon_bookmark.svg';
 
 const STEPS = [
   {
@@ -10,8 +12,8 @@ const STEPS = [
   },
   {
     tag: 'STEP 05',
-    title: '문서 상태 관리',
-    desc: '문서를 클릭하면 상태와 검수 진행률을\n확인하고 승인·반려할 수 있습니다.',
+    title: '문서 상세정보',
+    desc: '문서를 클릭하면 문서의 상세정보와 검수 상태를 확인할 수 있고,\n문서를 열어서 확인하고 내보내거나 삭제할 수 있습니다.',
   },
   {
     tag: 'STEP 06',
@@ -74,8 +76,6 @@ export default function DashboardSection() {
 
   const currentStep = STEPS[step];
   const percent = 68;
-
-  // 모달에서 보여줄 문서 상태
   const docStatus = approvedDoc ? 'approved' : 'reviewing';
   const progressPercent = approvedDoc ? 100 : 60;
 
@@ -163,7 +163,9 @@ export default function DashboardSection() {
           {modalVisible && selectedDoc && (
             <ModalOverlay>
               <ModalBox>
-                <CloseBtn onClick={() => setModalVisible(false)}>✕</CloseBtn>
+                <CloseBtnWrap onClick={() => setModalVisible(false)}>
+                  <img src={CloseBtnIcon} alt="닫기" />
+                </CloseBtnWrap>
                 <ModalTop>
                   <DocThumbnail>
                     <DocLines style={{ padding: '1rem' }}>
@@ -173,7 +175,12 @@ export default function DashboardSection() {
                     </DocLines>
                   </DocThumbnail>
                   <InfoText>
-                    <ModalTitle>{selectedDoc.title}</ModalTitle>
+                    <TitleRow>
+                      <BookmarkBtnWrap>
+                        <img src={BookmarkIcon} alt="즐겨찾기" />
+                      </BookmarkBtnWrap>
+                      <ModalTitle>{selectedDoc.title}</ModalTitle>
+                    </TitleRow>
                     <InfoRow>팀: 팀01</InfoRow>
                     <InfoRow>공유자: 홍길동</InfoRow>
                     <InfoRow>생성일: 2026-01-01 09:30</InfoRow>
@@ -205,7 +212,7 @@ export default function DashboardSection() {
                   </ProgressBarWrap>
 
                   {/* step 1(검수중): 승인/반려 버튼 표시 */}
-                  {!approvedDoc && (
+                  {!approvedDoc && progressPercent === 100 && (
                     <ApproveBtns>
                       <ApproveBtn $highlight>승인</ApproveBtn>
                       <RejectBtn>반려</RejectBtn>
@@ -377,7 +384,6 @@ const DocCard = styled.div`
   flex-direction: column;
   gap: 0.6rem;
   cursor: pointer;
-  outline: ${(p) => (p.$selected ? '2px solid #1a61c4' : 'none')};
   border-radius: 0.4rem;
 `;
 const DocThumb = styled.div`
@@ -446,6 +452,7 @@ const ModalOverlay = styled.div`
   animation: ${fadeIn} 0.3s ease;
   z-index: 10;
 `;
+
 const ModalBox = styled.div`
   background: #fafaf8;
   width: 38rem;
@@ -454,21 +461,25 @@ const ModalBox = styled.div`
   position: relative;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 `;
-const CloseBtn = styled.button`
+
+const CloseBtnWrap = styled.button`
   position: absolute;
   top: 1.2rem;
   right: 1.2rem;
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 1.4rem;
-  color: #64748b;
+  img {
+    width: 2.4rem;
+  }
 `;
+
 const ModalTop = styled.div`
   display: flex;
   gap: 1.2rem;
   padding-bottom: 1rem;
 `;
+
 const DocThumbnail = styled.div`
   width: 10rem;
   flex-shrink: 0;
@@ -479,19 +490,42 @@ const DocThumbnail = styled.div`
   display: flex;
   align-items: center;
 `;
+
 const InfoText = styled.div`
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
 `;
+
+const TitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+`;
+
+const BookmarkBtnWrap = styled.button`
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  img {
+    width: 1.6rem;
+  }
+`;
+
 const ModalTitle = styled.h3`
   font-size: 1.4rem;
   font-weight: 300;
   color: #0f172a;
-  margin: 0 0 0.4rem;
+  margin: 0;
   word-break: break-all;
 `;
+
 const InfoRow = styled.p`
   font-size: 1.1rem;
   color: #64748b;

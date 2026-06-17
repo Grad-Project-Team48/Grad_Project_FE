@@ -27,7 +27,7 @@ const STEPS = [
   {
     tag: 'STEP 03',
     title: '최종 마스킹',
-    desc: '모든 탐지가 완료되면 한 번에 마스킹한 후 내보냅니다.\n원본은 안전하게 보관됩니다.',
+    desc: '모든 탐지가 완료되면 한 번에 마스킹한 후 내보낼 수 있습니다.',
     highlight: [0, 1, 2, 3, 4],
     masked: true,
   },
@@ -194,7 +194,7 @@ const ViewerHeader = styled.div`
 const ViewerTitle = styled.span`
   font-size: 1.3rem;
   font-weight: 600;
-  color: #fff;
+  color: #fafaf8;
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -220,7 +220,7 @@ const PageWrap = styled.div`
 `;
 const DocPage = styled.div`
   width: 100%;
-  background: #fff;
+  background: #fafaf8;
   border-radius: 0.4rem;
   padding: 2rem;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);

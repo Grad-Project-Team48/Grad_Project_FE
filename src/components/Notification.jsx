@@ -183,11 +183,8 @@ const NoticeList = styled.div`
   max-height: 40rem;
   overflow-y: auto;
   &::-webkit-scrollbar {
-    width: 0.4rem;
-  }
-  &::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
-    border-radius: 1rem;
+    width: 0;
+    height: 0;
   }
 `;
 
