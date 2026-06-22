@@ -6,7 +6,9 @@ import { getPiiRegions } from '../../../api/documents';
 import { getPiiLabel, getConfidenceColor } from '../../../constants/piiTypes';
 
 const getImageUrl = (imageKey) =>
-  imageKey ? `http://localhost:9000/documents/${imageKey}` : '';
+  imageKey
+    ? `${import.meta.env.VITE_MINIO_URL ?? 'http://localhost:9000'}/documents/${imageKey}`
+    : '';
 
 const TABS = [
   { id: 'pages', label: '전체 페이지' },

@@ -73,7 +73,7 @@ function DocumentViewer() {
     const padding = 80; // 상하좌우 여백
     const fitW = (viewer.clientWidth - padding) / page.width;
     const fitH = (viewer.clientHeight - padding) / page.height;
-    const fit = Math.min(fitW, fitH);
+    const fit = Math.max(Math.min(fitW, fitH), 0.6);
     setScale(+fit.toFixed(2));
   }, [docData]);
 
@@ -336,7 +336,7 @@ const ViewerContent = styled.main`
   align-items: center;
   position: relative;
   overflow: hidden;
-  padding: 5rem;
+  padding: 1.5rem;
   gap: 1.5rem;
 `;
 
@@ -348,22 +348,21 @@ const WorkSpace = styled.div`
   overflow: auto;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  /* align-items: center;   */
+  align-items: center;
   cursor: ${(props) => (props.$isPanning ? 'grab' : 'default')};
   user-select: ${(props) => (props.$isPanning ? 'none' : 'auto')};
   &:active {
     cursor: ${(props) => (props.$isPanning ? 'grabbing' : 'default')};
   }
-  /* &::-webkit-scrollbar { width: 0; height: 0; } */
 `;
 
 const DocumentWrapper = styled.div`
   transform: scale(${(props) => props.$scale});
-  transform-origin: top center; /* center center → top center */
+  transform-origin: center center;
   transition: transform 0.1s ease-out;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-  margin: 2rem auto;
+  margin-top: 5rem;
+  /* margin: 2rem auto; */
 `;
 
 const PageNavButtons = styled.div`

@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import styled, { keyframes, css } from 'styled-components';
-import {STATUS_LABEL, STATUS_COLOR} from '../../constants/docStatus'
-
+import { STATUS_LABEL, STATUS_COLOR } from '../../constants/docStatus';
 
 function DocumentCard({ doc, onClick, subText, isLoading }) {
   const nameRef = useRef(null);
@@ -21,7 +20,7 @@ function DocumentCard({ doc, onClick, subText, isLoading }) {
   }
 
   const thumbnailUrl = doc.thumbnail
-    ? `http://localhost:9000/documents/${doc.thumbnail}`
+    ? `${import.meta.env.VITE_MINIO_URL ?? 'http://localhost:9000'}/documents/${doc.thumbnail}`
     : null;
   const title = doc.title;
 

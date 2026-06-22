@@ -5,7 +5,7 @@ import { getPiiLabel, getConfidenceColor } from '../../../constants/piiTypes';
 
 const getImageUrl = (imageKey) => {
   if (!imageKey) return '';
-  return `http://localhost:9000/documents/${imageKey}`;
+  return `${import.meta.env.VITE_MINIO_URL ?? 'http://localhost:9000'}/documents/${imageKey}`;
 };
 
 function PageCanvas({ currentPageObj, piiRegions, aspectRatio }) {

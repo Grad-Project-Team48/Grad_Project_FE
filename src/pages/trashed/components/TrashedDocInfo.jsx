@@ -17,29 +17,33 @@ function TrashedDocInfo({ isOpen, onClose, docInfo, onRestore, onDelete }) {
           <ModalContent>
             <div className="modal-top">
               <DocThumbnail>
-              {docInfo.thumbnail || docInfo.pages?.[0]?.image_key ? (
-                <img
-                  src={
-                    docInfo.thumbnail
-                      ? `http://localhost:9000/documents/${docInfo.thumbnail}`
-                      : `http://localhost:9000/documents/${docInfo.pages[0].image_key}`
-                  }
-                  alt={docInfo.title}
-                />
-              ) : (
-                <Placeholder />
-              )}
-            </DocThumbnail>
+                {docInfo.thumbnail || docInfo.pages?.[0]?.image_key ? (
+                  <img
+                    src={
+                      docInfo.thumbnail
+                        ? `${import.meta.env.VITE_MINIO_URL ?? 'http://localhost:9000'}/documents/${docInfo.thumbnail}`
+                        : `${
+                            import.meta.env.VITE_MINIO_URL ??
+                            'http://localhost:9000'
+                          }/documents/${docInfo.pages[0].image_key}`
+                    }
+                    alt={docInfo.title}
+                  />
+                ) : (
+                  <Placeholder />
+                )}
+              </DocThumbnail>
               <div className="info-text">
                 <div className="title-row">
                   <h3>{docInfo.title}</h3>
                 </div>
                 <p>팀: {docInfo.organization_name ?? '-'}</p>
                 <p>공유자: {docInfo.uploaded_by_name}</p>
-  
 
                 <ButtonGroup>
-                  <ActionButton borderRadius="0.5rem" onClick={onRestore}>문서 복구</ActionButton>
+                  <ActionButton borderRadius="0.5rem" onClick={onRestore}>
+                    문서 복구
+                  </ActionButton>
                   <ActionButton borderRadius="0.5rem" danger onClick={onDelete}>
                     영구 삭제
                   </ActionButton>
@@ -67,7 +71,7 @@ const ModalOverlay = styled.div`
 `;
 
 const ModalContainer = styled.div`
-  background: #FAFAF8;
+  background: #fafaf8;
   width: 52rem;
   padding: 2rem;
   position: relative;

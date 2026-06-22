@@ -4,7 +4,9 @@ import { getConfidenceColor } from '../../../constants/piiTypes';
 import { useDialog } from '../../../context/DialogContext';
 
 const getImageUrl = (imageKey) =>
-  imageKey ? `http://localhost:9000/documents/${imageKey}` : '';
+  imageKey
+    ? `${import.meta.env.VITE_MINIO_URL ?? 'http://localhost:9000'}/documents/${imageKey}`
+    : '';
 
 function ReviewCanvas({
   currentPageObj,

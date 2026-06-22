@@ -4,7 +4,7 @@ import { logout } from '../redux/slices/authSlice';
 
 // ── 1. Django 백엔드 인스턴스
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8000',
   timeout: 10000,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -56,7 +56,7 @@ api.interceptors.response.use(
       if (!refresh) throw new Error('no refresh token');
 
       const { data } = await axios.post(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/v1/auth/token/refresh/`,
+        `${import.meta.env.VITE_API_URL ?? 'http://localhost:8000'}/api/v1/auth/token/refresh/`,
         { refresh },
       );
 

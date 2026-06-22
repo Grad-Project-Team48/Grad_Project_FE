@@ -157,8 +157,14 @@ function DocumentInfo({
                   <img
                     src={
                       localDocInfo.thumbnail
-                        ? `http://localhost:9000/documents/${localDocInfo.thumbnail}`
-                        : `http://localhost:9000/documents/${localDocInfo.pages[0].image_key}`
+                        ? `${
+                            import.meta.env.VITE_MINIO_URL ??
+                            'http://localhost:9000'
+                          }/documents/${localDocInfo.thumbnail}`
+                        : `${
+                            import.meta.env.VITE_MINIO_URL ??
+                            'http://localhost:9000'
+                          }/documents/${localDocInfo.pages[0].image_key}`
                     }
                     alt={localDocInfo.title}
                   />
