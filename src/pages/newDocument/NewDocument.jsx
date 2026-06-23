@@ -118,6 +118,12 @@ export default NewDocument;
 // --- 스타일 정의 ---
 
 const UploadContainer = styled.div`
+display: flex;
+  flex-direction: column;
+  padding: 0 2rem 2rem 2rem;
+  height: calc(100vh - 13rem);
+  background-color: #fff;
+
   max-width: 80rem;
   margin: 4rem auto;
   display: flex;
