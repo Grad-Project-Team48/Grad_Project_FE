@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import CloseIcon from '../assets/icon_close.svg';
+import { useDialog } from '../context/DialogContext';
 import {
   requestExport,
   getExportJob,
   getExportDownloadUrl,
-} from '../api/documents'
+} from '../api/documents';
 
 function ExportModal({ isOpen, onClose, docId }) {
   const [exportFormat, setExportFormat] = useState('pdf');
   const [isExporting, setIsExporting] = useState(false);
   const [status, setStatus] = useState('');
-
+  const { showAlert } = useDialog();
   if (!isOpen) return null;
 
   const handleExport = async () => {
@@ -40,8 +41,7 @@ function ExportModal({ isOpen, onClose, docId }) {
       setStatus('완료!');
       setTimeout(() => onClose(), 1000);
     } catch (err) {
-      setStatus('실패했습니다. 다시 시도해주세요.');
-      console.error(err);
+      await showAlert('문서 내보내기에 실패했습니다. 다시 시도해 주세요.');
     } finally {
       setIsExporting(false);
     }
