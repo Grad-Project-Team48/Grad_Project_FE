@@ -242,6 +242,7 @@ const DropdownItem = styled.div`
   padding: 1rem;
   margin: 0.5rem;
   font-size: 1.6rem;
+  overflow: auto;
   color: #0f172a;
   cursor: pointer;
   border-radius: 0.5rem;

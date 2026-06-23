@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
+import { useDialog } from '../context/DialogContext';
 import CloseIcon from '../assets/icon_close.svg';
 import Button from './Button';
 
@@ -8,11 +9,14 @@ function TeamSpaceModal({ isOpen, onClose, onCreateTeam }) {
   const navigate = useNavigate();
   const [teamName, setTeamName] = useState('');
   const [isCreated, setIsCreated] = useState(false);
-
+  const { showAlert, showConfirm } = useDialog();
   if (!isOpen) return null;
 
-  const handleSubmit = () => {
-    if (!teamName.trim()) return;
+  const handleSubmit = async () => {
+    if (!teamName.trim()) {
+      await showAlert('팀스페이스 이름을 입력해 주세요.');
+      return;
+    }
     onCreateTeam(teamName.trim());
     setIsCreated(true);
   };
@@ -42,8 +46,22 @@ function TeamSpaceModal({ isOpen, onClose, onCreateTeam }) {
               onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
               autoFocus
             />
-            <Description>영문, 한글, 숫자 조합 100자 이내로 작성하세요.</Description>
-            <SubmitButton onClick={handleSubmit}>확인</SubmitButton>
+            <Description>
+              영문, 한글, 숫자 조합 100자 이내로 작성하세요.
+            </Description>
+            <BtnGroup>
+              <SubmitButton
+                type="button"
+                width="11rem"
+                backgroundColor="main"
+                borderRadius="0.5rem"
+                fontSize="2rem"
+                color="white"
+                onClick={handleSubmit}
+              >
+                확인
+              </SubmitButton>
+            </BtnGroup>
           </FormContainer>
         ) : (
           <ConfirmContainer>
@@ -53,10 +71,31 @@ function TeamSpaceModal({ isOpen, onClose, onCreateTeam }) {
               대시보드로 이동할까요?
             </ConfirmMsg>
             <BtnGroup>
-              <SubmitButton onClick={() => { handleClose(); navigate('/dashboard'); }}>
+              <SubmitButton
+                type="button"
+                width="19rem"
+                backgroundColor="main"
+                borderRadius="0.5rem"
+                fontSize="1.6rem"
+                color="white"
+                onClick={() => {
+                  handleClose();
+                  navigate('/dashboard/');
+                }}
+              >
                 대시보드로 이동
               </SubmitButton>
-              <CancelButton onClick={handleClose}>취소</CancelButton>
+              <CancelButton
+                type="button"
+                width="11rem"
+                backgroundColor="sub"
+                borderRadius="0.5rem"
+                fontSize="1.6rem"
+                color="white"
+                onClick={handleClose}
+              >
+                취소
+              </CancelButton>
             </BtnGroup>
           </ConfirmContainer>
         )}
@@ -69,11 +108,14 @@ export default TeamSpaceModal;
 
 const ModalOverlay = styled.div`
   position: fixed;
-  top: 0; left: 0;
-  width: 100vw; height: 100vh;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
   background-color: #0f172ab2;
   display: flex;
-  align-items: center; justify-content: center;
+  align-items: center;
+  justify-content: center;
   z-index: 3000;
 `;
 
@@ -87,9 +129,14 @@ const ModalContainer = styled.div`
 
 const CloseButton = styled.button`
   position: absolute;
-  top: 2.5rem; right: 2.5rem;
-  background: none; border: none; cursor: pointer;
-  img { width: 3rem; }
+  top: 2.5rem;
+  right: 2.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  img {
+    width: 3rem;
+  }
 `;
 
 const ModalTitle = styled.h2`
@@ -120,7 +167,9 @@ const Input = styled.input`
   border-radius: 0.5rem;
   outline: none;
   font-family: 'GMarket Sans';
-  &:focus { border-color: #1a61c4; }
+  &:focus {
+    border-color: #1a61c4;
+  }
 `;
 
 const Description = styled.p`
@@ -143,12 +192,15 @@ const ConfirmMsg = styled.p`
   color: #0f172a;
   text-align: center;
   line-height: 1.8;
-  strong { font-weight: 500; }
+  strong {
+    font-weight: 500;
+  }
 `;
 
 const BtnGroup = styled.div`
   display: flex;
   gap: 1rem;
+  justify-content: center;
 `;
 
 const SubmitButton = styled(Button)`
