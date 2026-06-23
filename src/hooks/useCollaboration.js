@@ -43,96 +43,105 @@ export function useCollaboration(docId) {
     if (!docId || !accessToken) return;
 
     let socket;
-    try {
-      socket = io(SOCKET_URL, {
-        auth: { token: localStorage.getItem('accessToken') },
-      });
-      socketRef.current = socket;
-    } catch (err) {
-      showAlert('협업 서버에 연결할 수 없습니다.');
-      return;
-    }
-
-    socket.on('connect', () => console.log('소켓 연결됨:', socket.id));
-    socket.on('connect_error', (err) =>
-      showAlert('협업 서버에 연결할 수 없습니다.'),
-    );
-
-    socket.emit(EVENTS.ROOM_JOIN, {
-      roomId,
-      sessionToken: sessionToken ?? undefined,
-    });
-
-    socket.on(EVENTS.ROOM_JOINED, (event) => {
-      setUsers(event.payload.users);
-      usersRef.current = event.payload.users;
-      setSessionToken(event.payload.sessionToken);
-    });
-
-    socket.on(EVENTS.ROOM_USER_JOINED, (event) => {
-      setUsers((prev) => {
-        const next = [
-          ...prev.filter((u) => u.userId !== event.payload.user.userId),
-          event.payload.user,
-        ];
-        usersRef.current = next;
-        return next;
-      });
-    });
-
-    socket.on(EVENTS.ROOM_USER_LEFT, (event) => {
-      setUsers((prev) => {
-        const next = prev.filter((u) => u.userId !== event.payload.user.userId);
-        usersRef.current = next;
-        return next;
-      });
-      setCursors((prev) => {
-        const next = { ...prev };
-        delete next[event.payload.user.userId];
-        return next;
-      });
-    });
-
-    socket.on(EVENTS.CURSOR_MOVED, (event) => {
-      setCursors((prev) => ({
-        ...prev,
-        [event.payload.userId]: {
-          ...event.payload.cursor,
-          userName: event.payload.userName,
-        },
-      }));
-    });
-
-    socket.on(EVENTS.AREA_STATE_SYNC, (event) => {
-      setLocks(event.payload.locks ?? {});
-    });
-
-    socket.on(EVENTS.AREA_LOCKED, (event) => {
-      const { areaId, lock, denied } = event.payload;
-      if (!denied) {
-        const lockedUser = usersRef.current.find(
-          (u) => u.userId === lock.userId,
-        );
-        setLocks((prev) => ({
-          ...prev,
-          [areaId]: { ...lock, userName: lockedUser?.userName ?? lock.userId },
-        }));
+    const initSocket = async () => {
+      try {
+        socket = io(SOCKET_URL, {
+          auth: { token: localStorage.getItem('accessToken') },
+        });
+        socketRef.current = socket;
+      } catch (err) {
+        await showAlert('협업 서버에 연결할 수 없습니다.');
+        return;
       }
-    });
-
-    socket.on(EVENTS.AREA_UNLOCKED, (event) => {
-      const { areaId } = event.payload;
-      setLocks((prev) => {
-        const next = { ...prev };
-        delete next[areaId];
-        return next;
+      socket.on('connect_error', async (err) => {
+        await showAlert('협업 서버에 연결할 수 없습니다.');
       });
-    });
+
+      socket.emit(EVENTS.ROOM_JOIN, {
+        roomId,
+        sessionToken: sessionToken ?? undefined,
+      });
+
+      socket.on(EVENTS.ROOM_JOINED, (event) => {
+        setUsers(event.payload.users);
+        usersRef.current = event.payload.users;
+        setSessionToken(event.payload.sessionToken);
+      });
+
+      socket.on(EVENTS.ROOM_USER_JOINED, (event) => {
+        setUsers((prev) => {
+          const next = [
+            ...prev.filter((u) => u.userId !== event.payload.user.userId),
+            event.payload.user,
+          ];
+          usersRef.current = next;
+          return next;
+        });
+      });
+
+      socket.on(EVENTS.ROOM_USER_LEFT, (event) => {
+        setUsers((prev) => {
+          const next = prev.filter(
+            (u) => u.userId !== event.payload.user.userId,
+          );
+          usersRef.current = next;
+          return next;
+        });
+        setCursors((prev) => {
+          const next = { ...prev };
+          delete next[event.payload.user.userId];
+          return next;
+        });
+      });
+
+      socket.on(EVENTS.CURSOR_MOVED, (event) => {
+        setCursors((prev) => ({
+          ...prev,
+          [event.payload.userId]: {
+            ...event.payload.cursor,
+            userName: event.payload.userName,
+          },
+        }));
+      });
+
+      socket.on(EVENTS.AREA_STATE_SYNC, (event) => {
+        setLocks(event.payload.locks ?? {});
+      });
+
+      socket.on(EVENTS.AREA_LOCKED, (event) => {
+        const { areaId, lock, denied } = event.payload;
+        if (!denied) {
+          const lockedUser = usersRef.current.find(
+            (u) => u.userId === lock.userId,
+          );
+          setLocks((prev) => ({
+            ...prev,
+            [areaId]: {
+              ...lock,
+              userName: lockedUser?.userName ?? lock.userId,
+            },
+          }));
+        }
+      });
+
+      socket.on(EVENTS.AREA_UNLOCKED, (event) => {
+        const { areaId } = event.payload;
+        setLocks((prev) => {
+          const next = { ...prev };
+          delete next[areaId];
+          return next;
+        });
+      });
+    };
+
+    initSocket();
 
     return () => {
-      socket.emit(EVENTS.ROOM_LEAVE, { roomId });
-      socket.disconnect();
-      socketRef.current = null;
+      if (socketRef.current) {
+        socketRef.current.emit(EVENTS.ROOM_LEAVE, { roomId });
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
     };
   }, [docId, accessToken]);
 
