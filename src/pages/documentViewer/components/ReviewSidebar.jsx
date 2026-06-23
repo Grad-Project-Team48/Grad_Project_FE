@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { useSelector } from 'react-redux';
+import { useDialog } from '../../../context/DialogContext';
 import IconDrag from '../../../assets/icon_drag.svg';
 import IconClick from '../../../assets/icon_click.svg';
 import {
@@ -31,7 +32,7 @@ function ReviewSidebar({
   const organization = useSelector((state) => state.auth.organization);
   const isAdmin = organization?.my_role === 'admin';
   const isCompleted = ['approved', 'rejected'].includes(docStatus);
-
+  const { showAlert, showConfirm } = useDialog();
   const totalPages = pages?.length || 0;
   const checkedCount = Object.values(checkedPages).filter(Boolean).length;
   const progress =
@@ -50,7 +51,7 @@ function ReviewSidebar({
         });
         setCheckedPages(initial);
       } catch (err) {
-        console.error('진행률 로드 실패:', err);
+        await showAlert('진행률 로드 실패했습니다.');
       }
     };
     fetchProgress();
@@ -70,25 +71,25 @@ function ReviewSidebar({
       });
       setCheckedPages(updated);
     } catch {
-      alert('저장에 실패했습니다.');
+      await showAlert('저장에 실패했습니다.');
     }
   };
 
   const handleSubmit = async (status) => {
     if (!isAllChecked) return;
-    if (
-      !window.confirm(
-        status === 'approved' ? '승인하시겠습니까?' : '반려하시겠습니까?',
-      )
-    )
-      return;
+    const ok = await showConfirm(
+      status === 'approved' ? '승인하시겠습니까?' : '반려하시겠습니까?',
+    );
+    if (!ok) return;
     setIsSubmitting(true);
     try {
       await submitReview(docId, status, comment);
-      alert(status === 'approved' ? '검수 완료됐습니다.' : '반려되었습니다.');
+      await showAlert(
+        status === 'approved' ? '검수 완료됐습니다.' : '반려되었습니다.',
+      );
       navigate('/dashboard');
     } catch {
-      alert('처리에 실패했습니다.');
+      await showAlert('처리에 실패했습니다.');
     } finally {
       setIsSubmitting(false);
     }
@@ -445,7 +446,7 @@ const RejectBtn = styled.button`
   background: ${(props) => (props.disabled ? '#e2e8f0' : '#75849C')};
   color: ${(props) => (props.disabled ? '#94a3b8' : 'white')};
   transition: all 0.2s;
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
 
   &:hover:not(:disabled) {
     background: #dc2626;

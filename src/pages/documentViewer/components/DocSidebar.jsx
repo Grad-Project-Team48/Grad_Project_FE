@@ -15,6 +15,7 @@ const TABS = [
   { id: 'pii', label: '개인정보 영역' },
 ];
 
+
 function DocSidebar({
   isOpen,
   onToggle,

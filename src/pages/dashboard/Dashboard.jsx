@@ -100,7 +100,7 @@ function Dashboard() {
   }, [activeOrg?.id]);
   useEffect(() => {
     fetchDocuments();
-  }, [filterStatus, sortOrder]);
+  }, [filterStatus, sortOrder, activeOrg?.id]);
   useEffect(() => {
     if (!activeOrg?.id) return;
     const fetchMembers = async () => {

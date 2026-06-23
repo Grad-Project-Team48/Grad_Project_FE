@@ -21,7 +21,7 @@ function ReviewCanvas({
   isLocked,
   lockedBy,
 }) {
-  const { showAlert } = useDialog();
+  const { showAlert, showConfirm } = useDialog();
   const canvasRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState(null);
@@ -68,7 +68,7 @@ function ReviewCanvas({
     onCursorMove?.(coords.x, coords.y);
   };
 
-  const handleMouseUp = (e) => {
+  const handleMouseUp = async (e) => {
     if (isLocked || !isDragging || activeTool !== 'draw') return;
     setIsDragging(false);
 
@@ -77,12 +77,14 @@ function ReviewCanvas({
     const y = Math.min(dragStart.y, end.y);
     const w = Math.abs(end.x - dragStart.x);
     const h = Math.abs(end.y - dragStart.y);
+    const ok = await showConfirm('영역을 추가하시겠습니까?');
 
     setDragStart(null);
     setDragCurrent(null);
 
     if (w < 0.01 || h < 0.01) return;
-    if (!window.confirm('영역을 추가하시겠습니까?')) return;
+
+    if (!ok) return;
 
     onAddRegion({
       page_id: currentPageObj.id,
