@@ -14,7 +14,7 @@ function TeamSpaceModal({ isOpen, onClose, onCreateTeam }) {
 
   const handleSubmit = async () => {
     if (!teamName.trim()) {
-      await showAlert('팀스페이스 이름을 입력해 주세요.');
+      await showAlert('팀 이름을 입력해 주세요.');
       return;
     }
     onCreateTeam(teamName.trim());
@@ -34,11 +34,11 @@ function TeamSpaceModal({ isOpen, onClose, onCreateTeam }) {
           <img src={CloseIcon} alt="닫기" />
         </CloseButton>
 
-        <ModalTitle>팀스페이스 생성</ModalTitle>
+        <ModalTitle>팀 생성</ModalTitle>
 
         {!isCreated ? (
           <FormContainer>
-            <Label>팀스페이스 이름</Label>
+            <Label>팀 이름</Label>
             <Input
               placeholder="팀 이름을 입력하세요."
               value={teamName}
@@ -66,7 +66,7 @@ function TeamSpaceModal({ isOpen, onClose, onCreateTeam }) {
         ) : (
           <ConfirmContainer>
             <ConfirmMsg>
-              <strong>{teamName}</strong>의 팀스페이스가 생성되었습니다.
+              <strong>{teamName}</strong> 팀이 생성되었습니다.
               <br />
               대시보드로 이동할까요?
             </ConfirmMsg>

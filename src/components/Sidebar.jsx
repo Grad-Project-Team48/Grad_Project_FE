@@ -68,7 +68,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
         <TeamSection ref={teamSectionRef}>
           <TeamHeader onClick={() => setIsTeamOpen(!isTeamOpen)}>
             <div className="team-info">
-              <span>{activeOrg?.name ?? '팀스페이스'}</span>
+              <span>{activeOrg?.name ?? '팀'}</span>
             </div>
             <ToggleBtn
               src={ToggleIcon}
@@ -138,7 +138,7 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
           <img src={SidebarIcon} alt="sidebar" />
         </BookmarkBtn>
 
-        <LogoWrapper onClick={() => navigate('/dashboard')}>
+        <LogoWrapper>
           <Logo />
         </LogoWrapper>
       </SidebarContainer>
