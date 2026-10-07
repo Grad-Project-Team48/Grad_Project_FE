@@ -1,6 +1,12 @@
-import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Route,
+  Routes,
+  Navigate,
+  useLocation,
+} from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import GlobalStyle from './styles/GlobalStyles';
 import ScrollToTop from './components/layout/ScrollToTop';
 import Login from './pages/login/Login';
@@ -16,6 +22,7 @@ import Favorites from './pages/favorites/Favorites';
 import MyReviews from './pages/myReviews/MyReviews';
 import TeamManage from './pages/teamManage/TeamManage';
 import InvitationAccept from './pages/invitation/InvitationAccept';
+import NotFound from './pages/notFound/NotFound';
 import { setOrganization } from './redux/slices/authSlice';
 import { getMyOrganizations } from './api/organization';
 import { useDialog } from './context/DialogContext';
@@ -25,11 +32,31 @@ const ProtectedRoute = ({ isLoggedIn, children }) => {
   return children;
 };
 
+function ConnectionGuard({ children }) {
+  const { pathname } = useLocation();
+  const [offline, setOffline] = useState(!navigator.onLine);
+
+  useEffect(() => {
+    const handleOffline = () => setOffline(true);
+    const handleOnline = () => setOffline(false);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
+
+  const isViewer = pathname.startsWith('/viewer');
+  if (offline && !isViewer) return <NotFound offline />;
+  return children;
+}
+
 function AppContent() {
   const auth = useSelector((state) => state.auth);
   const isLoggedIn = auth ? auth.isLoggedIn : false;
   const dispatch = useDispatch();
-  const {showAlert} = useDialog();
+  const { showAlert } = useDialog();
 
   useEffect(() => {
     if (!isLoggedIn) return;
@@ -50,64 +77,66 @@ function AppContent() {
       {/* 새로고침/화면으로 다시 돌아올 때 최상단으로 이동 */}
       <ScrollToTop />
       <GlobalStyle />
-      <Routes>
-        <Route
-          element={
-            !isLoggedIn ? (
-              <LandingLayout />
-            ) : (
-              <Navigate to="/dashboard" replace />
-            )
-          }
-        >
-          <Route path="/" element={<Landing />} />
-        </Route>
+      <ConnectionGuard>
+        <Routes>
+          <Route
+            element={
+              !isLoggedIn ? (
+                <LandingLayout />
+              ) : (
+                <Navigate to="/dashboard" replace />
+              )
+            }
+          >
+            <Route path="/" element={<Landing />} />
+          </Route>
 
-        <Route
-          element={
-            <ProtectedRoute isLoggedIn={isLoggedIn}>
-              <MainLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/team/:orgId/manage" element={<TeamManage />} />
-          <Route path="/reviews" element={<MyReviews />} />
-          <Route path="/new-document" element={<NewDocument />} />
-          <Route path="/favorites" element={<Favorites />} />
-          <Route path="/trashed" element={<Trashed />} />
-        </Route>
+          <Route
+            element={
+              <ProtectedRoute isLoggedIn={isLoggedIn}>
+                <MainLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/team/:orgId/manage" element={<TeamManage />} />
+            <Route path="/reviews" element={<MyReviews />} />
+            <Route path="/new-document" element={<NewDocument />} />
+            <Route path="/favorites" element={<Favorites />} />
+            <Route path="/trashed" element={<Trashed />} />
+          </Route>
 
-        <Route
-          path="/viewer/:id"
-          element={
-            <ProtectedRoute isLoggedIn={isLoggedIn}>
-              <DocumentViewer />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            !isLoggedIn ? <Login /> : <Navigate to="/dashboard" replace />
-          }
-        />
-        <Route
-          path="/signup"
-          element={
-            !isLoggedIn ? <Signup /> : <Navigate to="/dashboard" replace />
-          }
-        />
-        <Route
-          path="/invitations/:token/accept"
-          element={<InvitationAccept />}
-        />
+          <Route
+            path="/viewer/:id"
+            element={
+              <ProtectedRoute isLoggedIn={isLoggedIn}>
+                <DocumentViewer />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              !isLoggedIn ? <Login /> : <Navigate to="/dashboard" replace />
+            }
+          />
+          <Route
+            path="/signup"
+            element={
+              !isLoggedIn ? <Signup /> : <Navigate to="/dashboard" replace />
+            }
+          />
+          <Route
+            path="/invitations/:token/accept"
+            element={<InvitationAccept />}
+          />
 
-        <Route
-          path="*"
-          element={<Navigate to={isLoggedIn ? '/dashboard' : '/'} replace />}
-        />
-      </Routes>
+          <Route
+            path="*"
+            element={<Navigate to={isLoggedIn ? '/dashboard' : '/'} replace />}
+          />
+        </Routes>
+      </ConnectionGuard>
     </BrowserRouter>
   );
 }
