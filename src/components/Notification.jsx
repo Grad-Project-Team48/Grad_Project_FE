@@ -226,6 +226,7 @@ const NoticeBody = styled.div`
   flex-direction: column;
   gap: 0.3rem;
   flex: 1;
+  min-width: 0;
 `;
 
 const NoticeText = styled.span`
@@ -233,7 +234,8 @@ const NoticeText = styled.span`
   font-weight: 300;
   color: #0f172a;
   line-height: 1.5;
-  text-align: right;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;
 
 const OrgName = styled.span`

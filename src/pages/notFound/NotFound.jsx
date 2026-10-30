@@ -2,7 +2,7 @@ import styled from 'styled-components';
 import IconEye from '../../assets/icon_eyes_open_2.svg';
 import IconError from '../../assets/icon_error.svg';
 import { useNavigate } from 'react-router-dom';
-function NotFound() {
+function NotFound({ offline = false }) {
   const navigate = useNavigate();
 
   return (
@@ -11,8 +11,12 @@ function NotFound() {
         <Eyes src={IconEye} alt="" />
         <Bubble src={IconError} alt="" />
       </Icons>
-      <Code>404</Code>
-      <Msg>찾을 수 없는 페이지입니다.</Msg>
+      <Code>{offline ? 'OFFLINE' : '404'}</Code>
+      <Msg>
+        {offline
+          ? '네트워크 연결이 끊어졌습니다. 연결 상태를 확인해 주세요.'
+          : '찾을 수 없는 페이지입니다.'}
+      </Msg>
     </Wrapper>
   );
 }
@@ -54,7 +58,7 @@ const Code = styled.h1`
   letter-spacing: 0.8rem;
 `;
 const Msg = styled.p`
-  margin: 0.4rem, 0, 0;
+  margin: 0.4rem 0 0;
   font-size: 3.2rem;
   font-weight: 300;
 `;

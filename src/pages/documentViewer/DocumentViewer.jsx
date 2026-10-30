@@ -20,6 +20,7 @@ import {
   deleteDocument,
   getDetectionJobs,
   getPiiRegions,
+  updatePiiRegion,
   deletePiiRegion,
   addPiiRegion,
   assignReviewer,
@@ -43,6 +44,7 @@ function DocumentViewer() {
   const [isReviewSidebarOpen, setIsReviewSidebarOpen] = useState(true);
   const [activeTool, setActiveTool] = useState('select');
   const [maskingType, setMaskingType] = useState('black');
+  const selfSubmittedRef = useRef(false);
 
   const { scale, setScale, zoomIn, zoomOut } = useDocZoom(viewerRef);
 
@@ -77,6 +79,9 @@ function DocumentViewer() {
     setScale(+fit.toFixed(2));
   }, [docData]);
 
+  // 다른 사용자가 영역을 바꾸면 증가 → 현재 페이지 영역을 다시 불러옴
+  const [regionsVersion, setRegionsVersion] = useState(0);
+
   useEffect(() => {
     const fetchRegions = async () => {
       if (!activeJobId) return;
@@ -88,7 +93,65 @@ function DocumentViewer() {
       }
     };
     fetchRegions();
-  }, [activeJobId, currentPage]);
+  }, [activeJobId, currentPage, regionsVersion]);
+
+  // 검수 중 다른 사용자가 승인/반려하면 검수 모드를 종료
+  useEffect(() => {
+    if (!isReviewMode) return;
+    const interval = setInterval(async () => {
+      try {
+        const res = await getDocument(id);
+        const status = res.data?.status;
+        if (selfSubmittedRef.current) return;
+        if (status === 'approved' || status === 'rejected') {
+          clearInterval(interval);
+          setDocData((prev) => ({ ...prev, status }));
+          setIsReviewMode(false);
+          await showAlert(
+            status === 'approved'
+              ? '다른 사용자가 문서를 승인하여 검수가 종료되었습니다.'
+              : '다른 사용자가 문서를 반려하여 검수가 종료되었습니다.',
+          );
+        }
+      } catch {}
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [isReviewMode, id]);
+
+  // 문서에 저장된 마스킹 유형을 선택 상태에 반영
+  useEffect(() => {
+    if (!activeJobId) return;
+    getPiiRegions(activeJobId)
+      .then((res) => {
+        const all = res.data?.data || res.data || [];
+        const types = new Set(all.map((r) => r.masking_type));
+        if (types.size === 1) setMaskingType([...types][0]);
+      })
+      .catch(() => {});
+  }, [activeJobId]);
+
+  // 마스킹 유형은 문서 전체 영역에 적용 (이후 추가 영역도 동일)
+  const handleMaskingChange = async (type) => {
+    if (type === maskingType) return;
+    const prevType = maskingType;
+    setMaskingType(type);
+    try {
+      const res = await getPiiRegions(activeJobId);
+      const all = res.data?.data || res.data || [];
+      await Promise.all(
+        all
+          .filter((r) => r.masking_type !== type)
+          .map((r) =>
+            updatePiiRegion(activeJobId, r.id, { masking_type: type }),
+          ),
+      );
+      setPiiRegions((prev) => prev.map((r) => ({ ...r, masking_type: type })));
+      sendAreaChange?.('masking', { type: 'masking', maskingType: type });
+    } catch {
+      setMaskingType(prevType);
+      await showAlert('마스킹 유형 변경에 실패했습니다.');
+    }
+  };
 
   const handleDeleteRegion = async (regionId) => {
     const ok = await showConfirm('탐지 영역을 삭제하시겠습니까?');
@@ -96,6 +159,7 @@ function DocumentViewer() {
     try {
       await deletePiiRegion(activeJobId, regionId);
       setPiiRegions((prev) => prev.filter((r) => r.id !== regionId));
+      sendAreaChange?.(pageAreaId, { type: 'regions' });
     } catch {
       await showAlert('영역 삭제에 실패했습니다.');
     }
@@ -127,6 +191,7 @@ function DocumentViewer() {
     try {
       const res = await addPiiRegion(activeJobId, regionData);
       setPiiRegions((prev) => [...prev, res.data.data || res.data]);
+      sendAreaChange?.(pageAreaId, { type: 'regions' });
     } catch {
       await showAlert('영역 추가에 실패했습니다.');
     }
@@ -181,9 +246,17 @@ function DocumentViewer() {
     sendCursorMove,
     lockArea,
     unlockArea,
+    sendAreaChange,
     isAreaLocked,
     getLockedBy,
-  } = useCollaboration(id) ?? {};
+  } = useCollaboration(id, {
+    onAreaChanged: (areaId, changes) => {
+      if (changes?.type === 'masking') setMaskingType(changes.maskingType);
+      if (areaId === 'masking' || areaId === `page:${currentPage}`) {
+        setRegionsVersion((v) => v + 1);
+      }
+    },
+  }) ?? {};
 
   const pageAreaId = `page:${currentPage}`;
   const isCurrentPageLocked = isAreaLocked?.(pageAreaId);
@@ -290,7 +363,10 @@ function DocumentViewer() {
             activeTool={activeTool}
             onToolChange={setActiveTool}
             maskingType={maskingType}
-            onMaskingChange={setMaskingType}
+            onMaskingChange={handleMaskingChange}
+            onSubmitted={() => {
+              selfSubmittedRef.current = true;
+            }}
             currentPage={currentPage}
             isLocked={isCurrentPageLocked}
             docStatus={docData?.status}

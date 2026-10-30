@@ -17,19 +17,19 @@ function Favorites() {
     handleDocClick, handleRename, handleDelete, handleFavorite, handleDownload,
   } = useDocActions();
 
+  const fetchDocs = async () => {
+    try {
+      const res = await getFavoriteDocuments();
+      setDocuments(res.data ?? []);
+    } catch {
+      setDocuments([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetch = async () => {
-      setIsLoading(true);
-      try {
-        const res = await getFavoriteDocuments();
-        setDocuments(res.data ?? []);
-      } catch {
-        setDocuments([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetch();
+    fetchDocs();
   }, []);
 
   return (
@@ -53,7 +53,10 @@ function Favorites() {
 
       <DocumentInfo
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          fetchDocs();
+        }}
         docInfo={selectedDoc || {}}
         onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
         onDownload={handleDownload}

@@ -56,7 +56,11 @@ const Sidebar = forwardRef(({ isOpen, setIsOpen }, ref) => {
   const handleCreateTeam = async (name) => {
     try {
       await createOrganization(name);
-      await fetchTeams();
+      // 서버는 새 팀을 활성 팀으로 전환하므로 화면 상태도 맞춘다
+      const res = await getMyOrganizations();
+      setTeams(res.data || []);
+      const active = res.data?.find((o) => o.is_active);
+      if (active) dispatch(setOrganization(active));
     } catch {
       await showAlert('팀 생성에 실패했습니다.');
     }

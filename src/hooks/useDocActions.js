@@ -82,8 +82,10 @@ export function useDocActions(initialDocs = []) {
         const res = await getDocumentDownloadUrl(selectedDoc.id);
         window.open(res.data.url || res.data.download_url, '_blank');
       }
-    } catch {
-      await showAlert('문서 내보내기에 실패했습니다.');
+    } catch (err) {
+      await showAlert(
+        err.response?.data?.message || '문서 내보내기에 실패했습니다.',
+      );
     } finally {
       setIsDownloading(false);
     }

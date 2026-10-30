@@ -297,7 +297,7 @@ function SignUp() {
                       <option value="gmail.com">gmail.com</option>
                       <option value="naver.com">naver.com</option>
                       <option value="daum.net">daum.net</option>
-                      <option value="outlook.net">outlook.net</option>
+                      <option value="outlook.com">outlook.com</option>
                       <option value="hotmail.com">hotmail.com</option>
                       <option value="custom">직접 입력</option>
                     </select>

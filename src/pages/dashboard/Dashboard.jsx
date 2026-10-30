@@ -20,8 +20,10 @@ import { getOrgMembers } from '../../api/organization';
 
 const STATUS_MAP = {
   전체: undefined,
+  검수대기: 'pending,detecting,detected',
   검수중: 'reviewing',
   검수완료: 'approved',
+  반려: 'rejected',
 };
 const SORT_MAP = {
   최신순: '-created_at',
@@ -117,7 +119,9 @@ function Dashboard() {
   const waiting = stats?.pending ?? 0;
   const processing = stats?.reviewing ?? 0;
   const completed = stats?.approved ?? 0;
-  const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const rejected = stats?.rejected ?? 0;
+  const percent =
+    total > 0 ? Math.round(((completed + rejected) / total) * 100) : 0;
 
   const refresh = () => {
     fetchStats();
@@ -152,7 +156,7 @@ function Dashboard() {
             <ProgressBody>
               <SkeletonCircle />
               <StatsGrid>
-                {Array.from({ length: 4 }).map((_, i) => (
+                {Array.from({ length: 5 }).map((_, i) => (
                   <StatsItem key={i}>
                     <SkeletonLine width="5rem" height="1.4rem" />
                     <SkeletonLine width="4rem" height="3rem" />
@@ -186,6 +190,10 @@ function Dashboard() {
                   <span className="label">검수 완료</span>
                   <span className="value bold">{completed}</span>
                 </StatsItem>
+                <StatsItem>
+                  <span className="label">반려</span>
+                  <span className="value bold">{rejected}</span>
+                </StatsItem>
               </StatsGrid>
             </ProgressBody>
           )}
@@ -207,7 +215,7 @@ function Dashboard() {
               </FilterBtn>
               {isFilterOpen && (
                 <Dropdown width="12rem" right="0" top="4rem">
-                  {['전체', '검수중', '검수완료'].map((s) => (
+                  {Object.keys(STATUS_MAP).map((s) => (
                     <FilterItem
                       key={s}
                       onClick={() => {
@@ -461,7 +469,7 @@ const CircularProgress = styled.div`
 
 const StatsGrid = styled.div`
   display: flex;
-  gap: 6rem;
+  gap: 4.5rem;
 `;
 
 const StatsItem = styled.div`

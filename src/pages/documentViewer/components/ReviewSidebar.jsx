@@ -23,6 +23,7 @@ function ReviewSidebar({
   currentPage,
   isLocked,
   docStatus,
+  onSubmitted,
 }) {
   const navigate = useNavigate();
 
@@ -70,8 +71,8 @@ function ReviewSidebar({
         updated[p] = true;
       });
       setCheckedPages(updated);
-    } catch {
-      await showAlert('저장에 실패했습니다.');
+    } catch (err) {
+      await showAlert(err.response?.data?.message || '저장에 실패했습니다.');
     }
   };
 
@@ -84,6 +85,7 @@ function ReviewSidebar({
     setIsSubmitting(true);
     try {
       await submitReview(docId, status, comment);
+      onSubmitted?.();
       await showAlert(
         status === 'approved' ? '검수 완료됐습니다.' : '반려되었습니다.',
       );
@@ -197,6 +199,10 @@ function ReviewSidebar({
 
         {isAdmin && !isCompleted && !isAllChecked && (
           <HintMsg>모든 페이지 검수 후 결정할 수 있습니다.</HintMsg>
+        )}
+
+        {!isAdmin && !isCompleted && (
+          <HintMsg>승인·반려는 팀 관리자가 결정합니다.</HintMsg>
         )}
 
         {isCompleted && <HintMsg>검수가 완료된 문서입니다.</HintMsg>}

@@ -25,10 +25,12 @@ const EVENTS = {
   AREA_STATE_SYNC: 'area:state-sync',
 };
 
-export function useCollaboration(docId) {
+export function useCollaboration(docId, { onAreaChanged } = {}) {
   const { showAlert } = useDialog();
   const socketRef = useRef(null);
   const usersRef = useRef([]);
+  const onAreaChangedRef = useRef(onAreaChanged);
+  onAreaChangedRef.current = onAreaChanged;
   const accessToken = useSelector((state) => state.auth.accessToken);
   const user = useSelector((state) => state.auth.user);
 
@@ -102,6 +104,11 @@ export function useCollaboration(docId) {
             userName: event.payload.userName,
           },
         }));
+      });
+
+      socket.on(EVENTS.AREA_CHANGED, (event) => {
+        const { areaId, changes } = event.payload;
+        onAreaChangedRef.current?.(areaId, changes);
       });
 
       socket.on(EVENTS.AREA_STATE_SYNC, (event) => {
@@ -187,9 +194,16 @@ export function useCollaboration(docId) {
 
   const getLockedBy = useCallback(
     (areaId) => {
-      return locks[areaId]?.userName ?? null;
+      const lock = locks[areaId];
+      if (!lock) return null;
+      // 입장 시 받은 잠금(state sync)에는 userName 이 없으므로 참여자 목록에서 찾는다
+      return (
+        lock.userName ??
+        users.find((u) => u.userId === lock.userId)?.userName ??
+        '다른 사용자'
+      );
     },
-    [locks],
+    [locks, users],
   );
 
   return {

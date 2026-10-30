@@ -66,7 +66,8 @@ function TeamSpaceModal({ isOpen, onClose, onCreateTeam }) {
         ) : (
           <ConfirmContainer>
             <ConfirmMsg>
-              <strong>{teamName}</strong> 팀이 생성되었습니다.
+              <strong>{teamName.trim()}</strong>
+              {teamName.trim().endsWith('팀') ? '이' : ' 팀이'} 생성되었습니다.
               <br />
               대시보드로 이동할까요?
             </ConfirmMsg>

@@ -41,7 +41,10 @@ function ExportModal({ isOpen, onClose, docId }) {
       setStatus('완료!');
       setTimeout(() => onClose(), 1000);
     } catch (err) {
-      await showAlert('문서 내보내기에 실패했습니다. 다시 시도해 주세요.');
+      await showAlert(
+        err.response?.data?.message ||
+          '문서 내보내기에 실패했습니다. 다시 시도해 주세요.',
+      );
     } finally {
       setIsExporting(false);
     }

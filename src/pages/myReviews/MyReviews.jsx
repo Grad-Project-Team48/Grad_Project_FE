@@ -30,18 +30,19 @@ function MyReviews() {
     handleDownload,
   } = useDocActions();
 
+  const fetchDocs = async () => {
+    try {
+      const res = await getMyReviews();
+      setDocuments(res.data || []);
+    } catch {
+      setDocuments([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetch = async () => {
-      try {
-        const res = await getMyReviews();
-        setDocuments(res.data || []);
-      } catch {
-        setDocuments([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetch();
+    fetchDocs();
   }, []);
 
   return (
@@ -68,7 +69,10 @@ function MyReviews() {
 
       <DocumentInfo
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          fetchDocs();
+        }}
         docInfo={selectedDoc || {}}
         onOpenDoc={() => navigate(`/viewer/${selectedDoc?.id}`)}
         onDownload={handleDownload}

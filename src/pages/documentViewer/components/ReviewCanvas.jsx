@@ -77,12 +77,17 @@ function ReviewCanvas({
     const y = Math.min(dragStart.y, end.y);
     const w = Math.abs(end.x - dragStart.x);
     const h = Math.abs(end.y - dragStart.y);
+
+    if (w < 0.01 || h < 0.01) {
+      setDragStart(null);
+      setDragCurrent(null);
+      return;
+    }
+
     const ok = await showConfirm('영역을 추가하시겠습니까?');
 
     setDragStart(null);
     setDragCurrent(null);
-
-    if (w < 0.01 || h < 0.01) return;
 
     if (!ok) return;
 

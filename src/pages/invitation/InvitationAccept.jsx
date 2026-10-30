@@ -2,13 +2,20 @@ import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import Button from '../../components/Button';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { getInvitation, acceptInvitation } from '../../api/organization';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+  getInvitation,
+  acceptInvitation,
+  switchOrganization,
+  getMyOrganizations,
+} from '../../api/organization';
+import { setOrganization } from '../../redux/slices/authSlice';
 import { useDialog } from '../../context/DialogContext';
 
 function InvitationAccept() {
   const { token } = useParams();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
   const { showAlert } = useDialog();
 
@@ -18,7 +25,7 @@ function InvitationAccept() {
 
   useEffect(() => {
     if (!isLoggedIn) {
-      navigate(`/login?redirect=/invitations/${token}`);
+      navigate(`/login?redirect=/invitations/${token}/accept`);
       return;
     }
     const fetch = async () => {
@@ -38,7 +45,15 @@ function InvitationAccept() {
   const handleAccept = async () => {
     setIsAccepting(true);
     try {
-      await acceptInvitation(token);
+      const res = await acceptInvitation(token);
+      // 합류한 팀으로 바로 전환 (실패해도 합류 자체는 완료)
+      try {
+        const orgId = res.data?.organization_id ?? invitation?.organization_id;
+        await switchOrganization(orgId);
+        const orgs = await getMyOrganizations();
+        const joined = orgs.data?.find((o) => o.id === orgId);
+        if (joined) dispatch(setOrganization(joined));
+      } catch {}
       await showAlert(
         `${invitation?.organization_name ?? '팀'}에 합류했습니다.`,
       );

@@ -32,6 +32,14 @@ const ProtectedRoute = ({ isLoggedIn, children }) => {
   return children;
 };
 
+// 로그인 직후 /login 라우트가 대시보드로 보내버리지 않도록 ?redirect 를 따른다
+function LoginRedirect() {
+  const { search } = useLocation();
+  const redirect = new URLSearchParams(search).get('redirect');
+  const safe = redirect?.startsWith('/') && !redirect.startsWith('//');
+  return <Navigate to={safe ? redirect : '/dashboard'} replace />;
+}
+
 function ConnectionGuard({ children }) {
   const { pathname } = useLocation();
   const [offline, setOffline] = useState(!navigator.onLine);
@@ -116,9 +124,7 @@ function AppContent() {
           />
           <Route
             path="/login"
-            element={
-              !isLoggedIn ? <Login /> : <Navigate to="/dashboard" replace />
-            }
+            element={!isLoggedIn ? <Login /> : <LoginRedirect />}
           />
           <Route
             path="/signup"
@@ -131,10 +137,7 @@ function AppContent() {
             element={<InvitationAccept />}
           />
 
-          <Route
-            path="*"
-            element={<Navigate to={isLoggedIn ? '/dashboard' : '/'} replace />}
-          />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </ConnectionGuard>
     </BrowserRouter>
